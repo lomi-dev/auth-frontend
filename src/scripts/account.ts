@@ -420,7 +420,7 @@ async function loadHostPage(cursor: string | null = null, clearUnknown = false) 
 
   try {
     const query = cursor ? `?${new URLSearchParams({ cursor }).toString()}` : "";
-    const raw = await apiRequest<unknown>(`/v2/remote/hosts${query}`, { signal: AbortSignal.timeout(8000) });
+    const raw = await apiRequest<unknown>(`/remote/hosts${query}`, { signal: AbortSignal.timeout(8000) });
     const result = parseHostInventory(raw);
     if (clearUnknown) {
       unknownHostIds.clear();
@@ -452,7 +452,7 @@ async function loadHostPage(cursor: string | null = null, clearUnknown = false) 
 }
 
 async function getHostSnapshot(hostId: string): Promise<AccountHost | null> {
-  const raw = await apiRequest<unknown>(`/v2/remote/hosts?hostId=${encodeURIComponent(hostId)}`, { signal: AbortSignal.timeout(8000) });
+  const raw = await apiRequest<unknown>(`/remote/hosts?hostId=${encodeURIComponent(hostId)}`, { signal: AbortSignal.timeout(8000) });
   const inventory = parseHostInventory(raw);
   if (inventory.nextCursor !== null || inventory.hosts.length > 1 ||
     (inventory.hosts.length === 1 && inventory.hosts[0]!.hostId !== hostId)) throw new Error("INVALID_HOST_INVENTORY");
@@ -460,7 +460,7 @@ async function getHostSnapshot(hostId: string): Promise<AccountHost | null> {
 }
 
 async function getHostEnrollmentSnapshot(enrollmentId: string): Promise<PendingHostEnrollment & { revoked: boolean; consumed: boolean; hostId: string } | null> {
-  const raw = await apiRequest<unknown>(`/v2/remote/enrollments/${encodeURIComponent(enrollmentId)}`, { signal: AbortSignal.timeout(8000) });
+  const raw = await apiRequest<unknown>(`/remote/enrollments/${encodeURIComponent(enrollmentId)}`, { signal: AbortSignal.timeout(8000) });
   if (!validEnrollmentSnapshot(raw)) throw new Error("INVALID_HOST_ENROLLMENT_SNAPSHOT");
   return raw;
 }
@@ -496,7 +496,7 @@ async function performHostEnrollmentRevoke(host: AccountHost, enrollment: Pendin
   let revokeSent = false;
   showHostStatus("Preparing account authorization for this confirmed action…");
   try {
-    const prepared = await apiRequest<unknown>("/v2/remote/consumer-authorizations", {
+    const prepared = await apiRequest<unknown>("/remote/consumer-authorizations", {
       method: "POST",
       body: {},
       signal: AbortSignal.timeout(10000),
@@ -504,7 +504,7 @@ async function performHostEnrollmentRevoke(host: AccountHost, enrollment: Pendin
     if (!validManagementAuthority(prepared)) throw new Error("INVALID_MANAGEMENT_AUTHORITY");
 
     revokeSent = true;
-    const result = await apiRequest<unknown>(`/v2/remote/enrollments/${encodeURIComponent(enrollment.enrollmentId)}/revoke`, {
+    const result = await apiRequest<unknown>(`/remote/enrollments/${encodeURIComponent(enrollment.enrollmentId)}/revoke`, {
       method: "POST",
       body: {
         hostId: host.hostId,
@@ -609,7 +609,7 @@ async function performHostRevoke(host: AccountHost) {
   const expectedNextEpoch = (expectedEpoch + 1n).toString();
   showHostStatus("Preparing account authorization for this confirmed action…");
   try {
-    const prepared = await apiRequest<unknown>("/v2/remote/consumer-authorizations", {
+    const prepared = await apiRequest<unknown>("/remote/consumer-authorizations", {
       method: "POST",
       body: {},
       signal: AbortSignal.timeout(10000),
@@ -617,7 +617,7 @@ async function performHostRevoke(host: AccountHost) {
     if (!validManagementAuthority(prepared)) throw new Error("INVALID_MANAGEMENT_AUTHORITY");
 
     revokeSent = true;
-    const result = await apiRequest<unknown>(`/v2/remote/hosts/${encodeURIComponent(host.hostId)}/revoke`, {
+    const result = await apiRequest<unknown>(`/remote/hosts/${encodeURIComponent(host.hostId)}/revoke`, {
       method: "POST",
       body: { expectedHostAccessEpoch: host.accessEpoch },
       signal: AbortSignal.timeout(10000),
