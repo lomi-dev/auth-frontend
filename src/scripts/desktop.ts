@@ -1,6 +1,6 @@
 import { apiRequest, userFacingError, type ApiError, type MeResponse } from "../lib/api";
 import { authClient } from "../lib/auth-client";
-import { readDesktopRequest, validateDesktopCallback } from "../lib/desktop-handoff";
+import { readDesktopRequest, validateDesktopCallback, validateDesktopPreview } from "../lib/desktop-handoff";
 
 const title = document.querySelector<HTMLHeadingElement>("#desktop-title");
 const status = document.querySelector<HTMLParagraphElement>("#desktop-status");
@@ -98,12 +98,55 @@ async function resumeDesktopSignIn() {
     return;
   }
 
+  // The session alone never completes a login: the user must see the request and click.
+  let preview: { port: number; fingerprint: string } | null;
+  try {
+    preview = validateDesktopPreview(
+      await apiRequest<unknown>("/v1/desktop/preview", { method: "POST", body: { requestId } }),
+    );
+  } catch (error) {
+    showError("This sign-in link is invalid.", userFacingError(error).message);
+    return;
+  }
+  if (!preview) {
+    showError("This sign-in link is invalid.", "Start sign-in again in Lomi.");
+    return;
+  }
+  const consent = document.querySelector<HTMLElement>("#desktop-consent");
+  const allow = document.querySelector<HTMLButtonElement>("#desktop-allow");
+  const cancel = document.querySelector<HTMLButtonElement>("#desktop-cancel");
+  if (!consent || !allow || !cancel) return;
+  document.querySelector("#desktop-port")!.textContent = String(preview.port);
+  document.querySelector("#desktop-code")!.textContent = preview.fingerprint;
+  if (title) title.textContent = "Sign in to Lomi desktop?";
+  if (status) status.hidden = true;
+  consent.hidden = false;
+  cancel.addEventListener("click", () => {
+    consent.hidden = true;
+    showError("Sign-in cancelled.", "You can close this page.");
+  });
+  allow.addEventListener("click", () => void completeDesktopSignIn(requestId, preview.fingerprint, consent, allow, cancel), { once: true });
+}
+
+async function completeDesktopSignIn(
+  requestId: string,
+  fingerprint: string,
+  consent: HTMLElement,
+  allow: HTMLButtonElement,
+  cancel: HTMLButtonElement,
+) {
+  allow.disabled = true;
+  cancel.disabled = true;
+  consent.hidden = true;
   if (title) title.textContent = "Returning to Lomi";
-  if (status) status.textContent = "Lomi desktop will confirm when your session is saved.";
+  if (status) {
+    status.hidden = false;
+    status.textContent = "Lomi desktop will confirm when your session is saved.";
+  }
   try {
     const result = await apiRequest<{ redirectUrl?: unknown }>("/v1/desktop/complete", {
       method: "POST",
-      body: { requestId },
+      body: { requestId, fingerprint },
     });
     const callback = validateDesktopCallback(result?.redirectUrl);
     if (!callback) {

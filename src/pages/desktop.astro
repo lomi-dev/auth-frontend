@@ -11,6 +11,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <section class="desktop-status" aria-labelledby="desktop-title">
     <h1 id="desktop-title">Authenticating with GitHub</h1>
     <p id="desktop-status" class="desktop-copy" role="status" aria-live="polite">You will automatically be redirected.</p>
+    <div id="desktop-consent" hidden>
+      <p class="desktop-copy">An app on this computer (local port <strong id="desktop-port"></strong>) asks to sign in to Lomi desktop with your account.</p>
+      <p class="desktop-copy">Code: <strong id="desktop-code"></strong></p>
+      <p class="desktop-copy">Continue only if you just started sign-in in Lomi and this code matches the one it shows, if any.</p>
+      <button id="desktop-allow" class="button button-primary button-full" type="button">Sign in to Lomi desktop</button>
+      <button id="desktop-cancel" class="button button-secondary button-full" type="button">Cancel</button>
+    </div>
     <p id="desktop-error" class="desktop-error" role="alert" hidden></p>
     <noscript>
       <p class="notice notice-warning">Turn on JavaScript, then start sign-in again in Lomi.</p>

@@ -55,3 +55,12 @@ export function validateDesktopCallback(value: unknown): string | null {
     return null;
   }
 }
+
+/** Consent data issued by the server: loopback port of the asking app and its short code. */
+export function validateDesktopPreview(value: unknown): { port: number; fingerprint: string } | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { port, fingerprint } = value as Record<string, unknown>;
+  if (typeof port !== "number" || !Number.isInteger(port) || port < 1024 || port > 65535) return null;
+  if (typeof fingerprint !== "string" || !/^[0-9A-F]{4}-[0-9A-F]{4}$/.test(fingerprint)) return null;
+  return { port, fingerprint };
+}
