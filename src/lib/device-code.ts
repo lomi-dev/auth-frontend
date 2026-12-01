@@ -16,3 +16,8 @@ export function readDeviceCodeFromLocation(search: string): string | null {
   if (values.length !== 1) return null;
   return normalizeDeviceCode(values[0] ?? "");
 }
+
+/** Host key fingerprint (64 hex chars) as eight groups of eight, for comparing with the Host's own screen. */
+export function formatHostFingerprint(value: unknown): string | null {
+  return typeof value === "string" && /^[0-9a-f]{64}$/.test(value) ? value.match(/.{8}/g)!.join(" ") : null;
+}

@@ -1,6 +1,6 @@
 import { apiRequest, initials, type MeResponse } from "../lib/api";
 import { authClient } from "../lib/auth-client";
-import { formatDeviceCode, normalizeDeviceCode, readDeviceCodeFromLocation } from "../lib/device-code";
+import { formatDeviceCode, formatHostFingerprint, normalizeDeviceCode, readDeviceCodeFromLocation } from "../lib/device-code";
 import { buildLoginUrl } from "../lib/return-destination";
 import { explainDeviceError } from "../lib/device-errors";
 
@@ -11,6 +11,8 @@ interface DeviceVerification {
   scope?: string;
   purpose?: "host_enrollment";
   reviewerUserId?: string;
+  hostId?: string;
+  hostKeyFingerprint?: string;
   expiresAt?: string;
 }
 
@@ -177,7 +179,8 @@ async function verifyCode(value: string) {
     if (result.error) throw Object.assign(new Error("DEVICE_VERIFY_FAILED"), { code: result.error.error });
 
     const data = result.data as DeviceVerification | null;
-    if (data && data.purpose !== undefined && data.purpose !== "host_enrollment") throw new Error("UNKNOWN_PURPOSE");
+    // Only Host enrollment codes exist: public device-code issuance was removed (S1-1).
+    if (data && data.purpose !== "host_enrollment") throw new Error("UNKNOWN_PURPOSE");
     if (!data || data.status !== "pending") {
       window.location.assign(`/device/result?status=${encodeURIComponent(data?.purpose === "host_enrollment" ? "expired" : data?.status === "denied" ? "denied" : data?.status === "approved" ? "approved" : "expired")}`);
       return;
@@ -195,6 +198,9 @@ async function verifyCode(value: string) {
     if (host) {
       if (typeof data.reviewerUserId !== "string" || !data.reviewerUserId.trim()) {
         throw new Error("MISSING_REVIEWER");
+      }
+      if (!formatHostFingerprint(data.hostKeyFingerprint) || typeof data.hostId !== "string" || !/^[0-9a-f-]{36}$/.test(data.hostId)) {
+        throw new Error("MISSING_HOST_IDENTITY");
       }
       if (data.reviewerUserId !== currentUser.user.id) {
         // A different tab may have changed the cookie since the displayed account was loaded.
@@ -214,6 +220,10 @@ async function verifyCode(value: string) {
       ? "Only authorize a host you just started. Check that the code above exactly matches the code on your host. This authorizes the host for the selected Lomi account."
       : "Only approve a request you just started. Check that the code above exactly matches Lomi desktop. This connects the app to your Lomi account; it does not grant access to private GitHub repositories.";
     reviewCode.textContent = formatDeviceCode(value);
+    if (host) {
+      document.querySelector("#review-host-fingerprint")!.textContent = formatHostFingerprint(data.hostKeyFingerprint);
+      document.querySelector("#review-host-id")!.textContent = data.hostId ?? "";
+    }
     showExpiry(data.expiresAt);
     codeForm.hidden = true;
     review.hidden = false;
@@ -224,7 +234,7 @@ async function verifyCode(value: string) {
     resetReview();
     const message = error instanceof Error && ["UNKNOWN_CLIENT", "UNKNOWN_PURPOSE"].includes(error.message)
       ? "This request came from an unrecognized app. Close this page and start a new request in Lomi."
-      : error instanceof Error && error.message === "MISSING_REVIEWER"
+      : error instanceof Error && ["MISSING_REVIEWER", "MISSING_HOST_IDENTITY"].includes(error.message)
         ? "We couldn’t confirm the account for this host. Check the code again."
         : explainDeviceError(error);
     codeInput.disabled = false;

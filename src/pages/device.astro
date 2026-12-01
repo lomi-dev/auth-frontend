@@ -82,6 +82,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <div class="notice-row"><span class="notice-mark" aria-hidden="true">i</span><span><strong>Only approve a request you just started.</strong> Check that the code above exactly matches Lomi desktop. This connects the app to your Lomi account; it does not grant access to private GitHub repositories.</span></div>
         </div>
         <div id="host-consent" hidden>
+          <div class="review-code-wrap">
+            <span class="review-label">HOST KEY FINGERPRINT</span>
+            <strong id="review-host-fingerprint" class="review-code"></strong>
+            <small>Host ID <span id="review-host-id"></span></small>
+          </div>
+          <p class="copy">Authorize only if this fingerprint is the one your own host shows.</p>
           <p class="copy">Signing out of this browser will not remove this host’s authorization.</p>
           <p class="copy">Projects are shared only when sharing is enabled on the host.</p>
         </div>
