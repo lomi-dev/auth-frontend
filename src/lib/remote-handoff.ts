@@ -1,8 +1,12 @@
 const requestPattern = /^\?request=([A-Za-z0-9_-]{43})$/;
-const remoteOrigins = new Set([
-  "https://remote.lomi.dev",
-  "https://remote-staging.lomi.dev",
-]);
+// Exact pairs: this portal origin may hand a code only to its own Remote origin. Production never
+// accepts staging or local callbacks, even if an API response supplies one. Add a staging pair only
+// to a build deployed on a staging portal.
+const remoteOriginByPortal: Readonly<Record<string, string>> = {
+  "https://auth.lomi.dev": "https://remote.lomi.dev",
+  "http://localhost:4321": "http://localhost:4322",
+  "https://localhost:8443": "https://localhost:8444",
+};
 export type RemoteConsentKind = "account" | "workspace";
 
 /** Accept only the two scope sets issued by the Remote login flow. */
@@ -23,11 +27,8 @@ export function readRemoteRequest(search: string, href: string): string | null {
   return requestPattern.exec(search)?.[1] ?? null;
 }
 export function validateRemoteOrigin(value: unknown, identityOrigin?: string): string | null {
-  if (typeof value !== "string") return null;
-  // The local OAuth app has one exact loopback pair. Production pages never
-  // accept local callbacks, even if an API response supplies one.
-  const local = identityOrigin === "http://localhost:4321" && value === "http://localhost:4322";
-  return remoteOrigins.has(value) || local ? value : null;
+  if (typeof value !== "string" || identityOrigin === undefined) return null;
+  return Object.hasOwn(remoteOriginByPortal, identityOrigin) && remoteOriginByPortal[identityOrigin] === value ? value : null;
 }
 /** Server-issued, exact registered origins only; never accept a browser-supplied callback. */
 export function validateRemoteCallback(
