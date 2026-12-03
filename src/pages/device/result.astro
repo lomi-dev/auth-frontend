@@ -27,22 +27,28 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 <style>
   .result-panel {
     width: min(100%, 480px);
-    padding: clamp(28px, 6vw, 47px);
+    padding: clamp(28px, 6vw, 48px);
     text-align: center;
   }
 
   .result-symbol {
     display: grid;
-    width: 68px;
-    height: 68px;
-    margin: 0 auto 19px;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
     place-items: center;
-    border: 1px solid color-mix(in srgb, var(--success) 26%, var(--line));
+    border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
     border-radius: 50%;
     background: var(--success-bg);
     color: var(--success);
-    font-size: 29px;
+    font-size: 28px;
     font-weight: 800;
+  }
+
+  .result-panel-neutral .result-symbol {
+    border-color: var(--line-strong);
+    background: var(--surface-higher);
+    color: var(--text-soft);
   }
 
   .result-panel .eyebrow {
@@ -50,23 +56,22 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
   }
 
   .result-panel h1 {
-    margin-top: 12px;
-    font-size: clamp(32px, 6vw, 42px);
+    margin-top: 16px;
+    font-size: clamp(28px, 7vw, 36px);
   }
 
   .result-panel .copy {
     margin-bottom: 20px;
-    font-size: 13px;
   }
 
   .result-note {
-    margin-bottom: 19px;
+    margin-bottom: 20px;
     text-align: left;
   }
 
   .result-footnote {
-    margin: 15px 0 0;
+    margin: 16px 0 0;
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 13px;
   }
 </style>

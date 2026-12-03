@@ -11,6 +11,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <div class="account-layout">
     <div class="account-heading">
       <div>
+        <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Lomi account</span>
         <h1>Your account</h1>
         <p class="copy">Your profile and the devices signed in to Lomi.</p>
       </div>
@@ -124,113 +125,103 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <style>
   .account-layout {
-    width: min(100%, 1060px);
+    width: min(100%, 880px);
     margin: 0 auto;
   }
 
   .account-heading {
-    margin-bottom: 25px;
+    margin-bottom: 24px;
   }
 
   .account-heading h1 {
-    margin: 0 0 6px;
-    font-size: clamp(34px, 5vw, 48px);
+    margin: 16px 0 8px;
+    font-size: clamp(32px, 6vw, 48px);
   }
 
   .account-heading .copy {
     margin-bottom: 0;
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .account-status {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
 
   .account-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 19px;
+    gap: 16px;
   }
 
   .account-column {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
   }
 
   .account-card {
     min-width: 0;
     padding: 24px;
-    border-radius: 18px;
-    box-shadow: 0 12px 35px rgba(31, 38, 20, 0.045);
+    border-radius: var(--radius-lg);
   }
 
   .section-heading {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 15px;
+    gap: 16px;
   }
 
   .section-kicker {
     display: inline-block;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     color: var(--text-muted);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
   .section-heading h2 {
     margin-bottom: 0;
-    font-size: 19px;
+    font-size: 22px;
   }
 
   .count-pill {
     display: inline-flex;
-    min-height: 26px;
+    min-width: 32px;
+    min-height: 28px;
     align-items: center;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    padding: 0 9px;
-    color: var(--text-muted);
-    font-size: 9px;
-    font-weight: 800;
+    justify-content: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--canvas-raised);
+    padding: 0 10px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .profile-identity {
     display: flex;
     align-items: center;
-    gap: 13px;
-    margin: 19px 0 18px;
+    gap: 16px;
+    margin: 20px 0;
   }
 
   .profile-avatar {
-    position: relative;
-    display: grid;
-    width: 55px;
-    height: 55px;
-    flex: 0 0 auto;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 50%;
-    border-color: color-mix(in srgb, var(--lime) 45%, var(--line));
-    background: var(--lime);
-    color: var(--lime-ink);
-    font-size: 19px;
-    font-weight: 800;
-  }
-
-  .profile-avatar img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    width: 56px;
+    height: 56px;
+    border-color: transparent;
+    background: var(--violet);
+    color: #fff;
+    font-size: 20px;
   }
 
   .profile-name-wrap {
@@ -241,9 +232,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
   .profile-name-wrap strong {
     overflow: hidden;
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -251,13 +242,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   .profile-name-wrap small {
     margin-top: 2px;
     color: var(--text-muted);
-    font-size: 11px;
+    font-family: var(--font-mono);
+    font-size: 12px;
   }
 
   .profile-details {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 16px;
     margin: 0;
     border-top: 1px solid var(--line);
     padding-top: 16px;
@@ -268,149 +260,73 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   .profile-details dt {
-    margin-bottom: 5px;
+    margin-bottom: 6px;
     color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 700;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   .profile-details dd {
     margin: 0;
     overflow: hidden;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
     text-overflow: ellipsis;
   }
 
   .status-pill {
     display: inline-flex;
+    min-height: 24px;
     align-items: center;
-    gap: 6px;
-    border-radius: 99px;
+    gap: 8px;
+    border-radius: 999px;
     background: var(--success-bg);
     color: var(--success);
-    padding: 4px 8px;
-    font-size: 9px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .status-pill-inactive {
+    background: var(--danger-bg);
+    color: var(--danger);
   }
 
   .status-pill-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 2.5px;
     background: currentColor;
   }
 
   .profile-footnote {
-    margin: 15px 0 0;
+    margin: 16px 0 0;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 13px;
     line-height: 1.5;
   }
 
   .sessions-heading {
-    margin-bottom: 17px;
+    margin-bottom: 16px;
   }
 
   .section-description {
-    max-width: 455px;
-    margin: 7px 0 0;
-    color: var(--text-muted);
-    font-size: 11px;
-    line-height: 1.5;
+    max-width: 560px;
+    margin: 8px 0 0;
+    color: var(--text-soft);
+    font-size: 14px;
+    line-height: 1.55;
   }
 
-  .count-pill {
-    min-width: 27px;
-    justify-content: center;
-    padding: 0 8px;
-    background: var(--surface-soft);
-    color: var(--text);
-  }
-
-  .sessions-card .loading-line {
+  .sessions-card .loading-line,
+  .hosts-card .loading-line {
     margin-bottom: 8px;
   }
 
-  .sessions-card .session-error {
-    color: var(--danger);
-  }
-
+  .sessions-card .session-error,
   .hosts-card .session-error {
-    color: var(--danger);
-  }
-
-  .sessions-list {
-    display: flex;
-    margin: 0;
-    flex-direction: column;
-    padding: 0;
-    list-style: none;
-  }
-
-  .host-item {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 14px;
-    border-top: 1px solid var(--line);
-    padding: 15px 0;
-  }
-
-  .host-info {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .host-title-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .host-title-row strong {
-    overflow-wrap: anywhere;
-    font-size: 12px;
-  }
-
-  .host-meta {
-    color: var(--text-muted);
-    font-size: 10px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-
-  .host-enrollment-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 4px;
-  }
-
-  .host-state {
-    display: inline-flex;
-    min-height: 21px;
-    align-items: center;
-    border-radius: 99px;
-    background: var(--surface-soft);
-    color: var(--text-muted);
-    padding: 0 8px;
-    font-size: 9px;
-    font-weight: 800;
-  }
-
-  .host-state-authorized {
-    background: var(--success-bg);
-    color: var(--success);
-  }
-
-  .host-state-revoked,
-  .host-state-expired {
-    background: var(--warning-bg);
     color: var(--danger);
   }
 
@@ -418,53 +334,57 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 7px;
+    margin-top: 8px;
   }
 
   .sessions-empty {
     display: flex;
     align-items: center;
     flex-direction: column;
-    gap: 5px;
-    border-top: 1px solid var(--line);
-    padding: 24px 10px 19px;
+    gap: 4px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-md);
+    padding: 32px 16px;
     text-align: center;
   }
 
   .empty-mark {
     display: grid;
-    width: 35px;
-    height: 35px;
-    margin-bottom: 4px;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 8px;
     place-items: center;
-    border-radius: 50%;
-    background: var(--success-bg);
-    color: var(--success);
-    font-size: 14px;
-    font-weight: 900;
+    border-radius: var(--radius-md);
+    background: var(--surface-higher);
+    color: var(--text-soft);
+    font-size: 16px;
+    font-weight: 700;
   }
 
   .sessions-empty strong {
-    font-size: 12px;
+    font-size: 15px;
   }
 
   .sessions-empty span:last-child {
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 13px;
   }
 
   .load-more {
-    margin-top: 4px;
+    margin-top: 12px;
   }
 
+  /* Danger zone: set apart from the list so it is never hit by accident. */
   .revoke-all-wrap {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-top: 11px;
-    border-top: 1px solid var(--line);
-    padding-top: 17px;
+    gap: 16px;
+    margin-top: 24px;
+    border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+    padding: 16px;
   }
 
   .revoke-all-wrap div {
@@ -474,26 +394,25 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   .revoke-all-wrap strong {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   .revoke-all-wrap span {
-    max-width: 220px;
-    margin-top: 3px;
-    color: var(--text-muted);
-    font-size: 9px;
+    margin-top: 2px;
+    color: var(--text-soft);
+    font-size: 13px;
     line-height: 1.45;
   }
 
   .reauth-panel {
-    margin-top: 18px;
+    margin-top: 16px;
   }
 
   .reauth-copy {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 7px;
+    gap: 8px;
   }
 
   .reauth-copy p {
@@ -503,34 +422,34 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   .confirm-dialog {
     width: min(calc(100% - 32px), 420px);
     border: 1px solid var(--line-strong);
-    border-radius: 24px;
+    border-radius: var(--radius-xl);
     background: var(--surface);
     color: var(--text);
-    padding: 27px;
-    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
+    padding: 28px;
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
   }
 
   .confirm-dialog::backdrop {
-    background: rgba(13, 17, 10, 0.52);
-    backdrop-filter: blur(3px);
+    background: rgb(14 14 17 / 0.72);
+    backdrop-filter: blur(4px);
   }
 
   .confirm-dialog[open] {
-    animation: dialog-in 150ms ease-out both;
+    animation: dialog-in 180ms var(--ease-out) both;
   }
 
   @keyframes dialog-in {
-    from { transform: translateY(6px) scale(0.985); opacity: 0; }
-    to { transform: translateY(0) scale(1); opacity: 1; }
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
   }
 
   .confirm-mark {
     display: grid;
-    width: 41px;
-    height: 41px;
-    margin-bottom: 15px;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 16px;
     place-items: center;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: var(--warning-bg);
     color: var(--warning);
     font-size: 18px;
@@ -539,29 +458,25 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
   .confirm-dialog h2 {
     margin-bottom: 8px;
-    font-size: 21px;
+    font-size: 22px;
   }
 
   .confirm-dialog p {
-    margin-bottom: 21px;
-    color: var(--text-muted);
-    font-size: 12px;
-    line-height: 1.6;
+    margin-bottom: 24px;
+    color: var(--text-soft);
+    font-size: 14px;
+    line-height: 1.55;
   }
 
   .confirm-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 9px;
+    gap: 8px;
   }
 
   @media (max-width: 560px) {
-    .account-heading h1 {
-      font-size: 36px;
-    }
-
     .account-card {
-      padding: 19px 16px;
+      padding: 20px 16px;
     }
 
     .profile-details {
@@ -573,8 +488,24 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       flex-direction: column;
     }
 
+    .revoke-all-wrap .button {
+      width: 100%;
+    }
+
+    .section-heading {
+      flex-wrap: wrap;
+    }
+
     .confirm-dialog {
-      padding: 22px;
+      padding: 24px 20px;
+    }
+
+    .confirm-actions {
+      flex-direction: column-reverse;
+    }
+
+    .confirm-actions .button {
+      width: 100%;
     }
   }
 </style>
