@@ -8,65 +8,54 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   pageClass="page-login"
   currentPage="login"
 >
-  <section class="login-hero panel" aria-labelledby="login-title">
-    <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Lomi account</span>
-    <h1 id="login-title">Sign in</h1>
-    <p class="login-description">Continue with GitHub to access your Lomi account.</p>
+  <img class="mark" src="/icons/lomi-app-icon.svg" alt="" width="40" height="40" />
+  {/* login.ts rewrites the heading and the line under it for the flow the user came from. */}
+  <h1 id="login-title">Sign in to Lomi</h1>
+  <p id="login-description" class="lede">One account for the desktop app, Remote and your devices.</p>
 
-    <form id="login-form" class="login-actions" hidden>
-      <button class="button button-primary button-full" id="github-sign-in" type="submit" disabled>
-        <span class="button-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" focusable="false"><path d="M12 1.9a10.1 10.1 0 0 0-3.19 19.68c.5.09.69-.22.69-.48v-1.68c-2.81.61-3.4-1.2-3.4-1.2-.46-1.17-1.13-1.49-1.13-1.49-.93-.63.07-.62.07-.62 1.03.08 1.57 1.06 1.57 1.06.91 1.56 2.38 1.11 2.96.85.09-.66.36-1.12.65-1.38-2.24-.26-4.59-1.12-4.59-4.98 0-1.1.39-2 1.05-2.7-.11-.26-.45-1.28.1-2.67 0 0 .86-.28 2.79 1.03a9.7 9.7 0 0 1 5.08 0c1.93-1.31 2.79-1.03 2.79-1.03.55 1.39.21 2.41.1 2.67.66.7 1.05 1.6 1.05 2.7 0 3.87-2.36 4.72-4.61 4.97.36.32.68.93.68 1.88v2.77c0 .27.18.58.7.48A10.1 10.1 0 0 0 12 1.9Z" /></svg>
-        </span>
-        <span data-button-label>Continue with GitHub</span>
-      </button>
-    </form>
+  <form id="login-form" class="mt-lg" hidden>
+    <button class="button button-primary button-full login-button" id="github-sign-in" type="submit" disabled>
+      <span class="button-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M12 1.9a10.1 10.1 0 0 0-3.19 19.68c.5.09.69-.22.69-.48v-1.68c-2.81.61-3.4-1.2-3.4-1.2-.46-1.17-1.13-1.49-1.13-1.49-.93-.63.07-.62.07-.62 1.03.08 1.57 1.06 1.57 1.06.91 1.56 2.38 1.11 2.96.85.09-.66.36-1.12.65-1.38-2.24-.26-4.59-1.12-4.59-4.98 0-1.1.39-2 1.05-2.7-.11-.26-.45-1.28.1-2.67 0 0 .86-.28 2.79 1.03a9.7 9.7 0 0 1 5.08 0c1.93-1.31 2.79-1.03 2.79-1.03.55 1.39.21 2.41.1 2.67.66.7 1.05 1.6 1.05 2.7 0 3.87-2.36 4.72-4.61 4.97.36.32.68.93.68 1.88v2.77c0 .27.18.58.7.48A10.1 10.1 0 0 0 12 1.9Z" /></svg>
+      </span>
+      <span class="spinner login-spinner" aria-hidden="true"></span>
+      <span data-button-label>Continue with GitHub</span>
+    </button>
+  </form>
 
-    <p id="login-status" class="notice notice-danger status-message login-status" role="status" aria-live="polite" hidden></p>
-    <div id="login-retry" class="login-actions" hidden>
-      <button id="login-check-session" class="button button-primary button-full" type="button">Check again</button>
-    </div>
-    <noscript>
-      <p class="notice notice-warning login-noscript">Turn on JavaScript to securely sign in to your Lomi account.</p>
-    </noscript>
-  </section>
+  <p id="login-status" class="notice notice-danger status-message login-status mt-lg" role="status" aria-live="polite" hidden></p>
+  <div id="login-retry" class="mt-sm" hidden>
+    <button id="login-check-session" class="button button-primary button-full" type="button">Check again</button>
+  </div>
+  <noscript>
+    <p class="notice notice-warning mt-lg">Turn on JavaScript to sign in to your Lomi account.</p>
+  </noscript>
+
+  <p class="small login-fact">Lomi asks GitHub for read-only access to your profile and email. It never sees your repositories.</p>
 </BaseLayout>
 
 <script src="../scripts/login.ts"></script>
 
 <style>
-  .login-hero {
-    width: min(100%, 440px);
-    padding: clamp(28px, 6vw, 48px);
+  .login-button {
+    min-height: 48px;
+  }
+
+  .login-spinner {
+    display: none;
+  }
+
+  /* Busy: the GitHub mark turns into a spinner while we hand over to GitHub. */
+  .login-button[aria-busy="true"] .button-icon {
+    display: none;
+  }
+
+  .login-button[aria-busy="true"] .login-spinner {
+    display: inline-block;
+  }
+
+  .login-fact {
+    margin-top: 16px;
     text-align: center;
-  }
-
-  .login-hero h1 {
-    margin: 20px 0 12px;
-    font-size: clamp(32px, 8vw, 44px);
-    line-height: 1;
-  }
-
-  .login-description {
-    max-width: 320px;
-    margin: 0 auto;
-    color: var(--text-soft);
-    font-size: 15px;
-    line-height: 1.55;
-    text-wrap: balance;
-  }
-
-  .login-actions {
-    margin: 32px 0 0;
-  }
-
-  .login-actions .button {
-    gap: 10px;
-  }
-
-  .login-status,
-  .login-noscript {
-    margin: 20px 0 0;
-    text-align: left;
   }
 </style>

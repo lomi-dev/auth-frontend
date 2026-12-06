@@ -1,5 +1,6 @@
 import { apiRequest, type ApiError, type MeResponse } from "../lib/api";
 import { authClient } from "../lib/auth-client";
+import { loginContext } from "../lib/login-context";
 import { resolveReturnDestination } from "../lib/return-destination";
 
 const form = document.querySelector<HTMLFormElement>("#login-form");
@@ -12,6 +13,14 @@ const checkSession = document.querySelector<HTMLButtonElement>("#login-check-ses
 
 if (form && button && buttonLabel && status && retry && checkSession) {
   const returnTo = resolveReturnDestination(window.location.search, window.location.origin);
+
+  const context = loginContext(returnTo);
+  const title = document.querySelector<HTMLElement>("#login-title");
+  const description = document.querySelector<HTMLElement>("#login-description");
+  if (context && title && description) {
+    title.textContent = context.title;
+    description.textContent = context.description;
+  }
 
   const remoteLogin = /^\/remote\?request=[A-Za-z0-9_-]{43}$/.test(returnTo);
   let canSignIn = !remoteLogin;

@@ -1,3 +1,4 @@
+import { formatDay, timeAgo } from "../lib/time";
 import { apiRequest, formatDate, initials, userFacingError, type AccountHost, type AccountSession, type HostInventoryResponse, type MeResponse, type PendingHostEnrollment, type SessionListResponse } from "../lib/api";
 import { authClient } from "../lib/auth-client";
 import { validateAccountImage } from "../lib/account-image";
@@ -36,6 +37,9 @@ const hostsEmpty = document.querySelector<HTMLElement>("#hosts-empty");
 const refreshHostsButton = document.querySelector<HTMLButtonElement>("#refresh-hosts");
 const loadMoreHostsButton = document.querySelector<HTMLButtonElement>("#load-more-hosts");
 const firstHostsPageButton = document.querySelector<HTMLButtonElement>("#first-hosts-page");
+const topbarName = document.querySelector<HTMLElement>("#topbar-name");
+const topbarInitials = document.querySelector<HTMLElement>("#topbar-initials");
+const signOutButton = document.querySelector<HTMLButtonElement>("#sign-out");
 
 let nextCursor: string | null = null;
 let totalShown = 0;
@@ -66,9 +70,9 @@ function hidePageStatus() {
   if (pageStatus) pageStatus.hidden = true;
 }
 
-function showSessionStatus(message: string, tone: "info" | "success" | "warning" | "danger" = "info", requestId: string | null = null) {
+function showSessionStatus(message: string, tone: "info" | "success" | "warning" | "danger" | "quiet" = "info", requestId: string | null = null) {
   if (!sessionListStatus) return;
-  sessionListStatus.className = `loading-line ${tone === "danger" ? "session-error" : ""}`;
+  sessionListStatus.className = tone === "quiet" ? "visually-hidden" : `loading-line list-status ${tone === "danger" ? "list-error" : ""}`;
   sessionListStatus.replaceChildren(document.createTextNode(message));
   if (requestId) {
     const reference = document.createElement("code");
@@ -79,9 +83,9 @@ function showSessionStatus(message: string, tone: "info" | "success" | "warning"
   sessionListStatus.hidden = false;
 }
 
-function showHostStatus(message: string, tone: "info" | "success" | "warning" | "danger" = "info") {
+function showHostStatus(message: string, tone: "info" | "success" | "warning" | "danger" | "quiet" = "info") {
   if (!hostListStatus) return;
-  hostListStatus.className = `loading-line ${tone === "danger" ? "session-error" : ""}`;
+  hostListStatus.className = tone === "quiet" ? "visually-hidden" : `loading-line list-status ${tone === "danger" ? "list-error" : ""}`;
   hostListStatus.textContent = message;
   hostListStatus.hidden = false;
 }
@@ -155,7 +159,7 @@ function parseHostInventory(value: unknown): HostInventoryResponse {
 
 function hostStateLabel(state: AccountHost["state"]): string {
   const labels: Record<AccountHost["state"], string> = {
-    "enrollment-incomplete": "Enrollment incomplete",
+    "enrollment-incomplete": "Setup pending",
     revoked: "Revoked",
     expired: "Expired",
     authorized: "Authorized",
@@ -178,51 +182,60 @@ function validEnrollmentSnapshot(value: unknown): value is PendingHostEnrollment
     typeof snapshot.revoked === "boolean" && typeof snapshot.consumed === "boolean";
 }
 
+const HOST_BADGE: Record<AccountHost["state"], string> = {
+  authorized: "badge-success",
+  revoked: "badge-danger",
+  expired: "badge-warning",
+  "enrollment-incomplete": "badge-neutral",
+};
+
+function textElement<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text: string): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function appendDetail(list: HTMLDListElement, label: string, value: string) {
+  const row = document.createElement("div");
+  row.append(textElement("dt", "", label), textElement("dd", "", value));
+  list.append(row);
+}
+
+function hostSummary(host: AccountHost): string {
+  const authorization = host.authorization;
+  if (host.state === "enrollment-incomplete") return "Waiting for the host to finish setup";
+  if (!authorization) return hostStateLabel(host.state);
+  if (authorization.revoked || !authorization.current) return "Access revoked";
+  if (host.state === "expired") return `Expired ${formatDay(authorization.expiresAt)}`;
+  return `Authorized until ${formatDay(authorization.expiresAt)}`;
+}
+
 function createHostItem(host: AccountHost): HTMLLIElement {
   const item = document.createElement("li");
-  item.className = "host-item";
-  const info = document.createElement("span");
-  info.className = "host-info";
-  const titleRow = document.createElement("span");
-  titleRow.className = "host-title-row";
-  const title = document.createElement("strong");
-  title.textContent = `Host ${host.hostId}`;
-  const state = document.createElement("span");
-  state.className = `host-state host-state-${host.state}`;
-  state.textContent = hostStateLabel(host.state);
-  titleRow.append(title, state);
+  item.className = "row row-host";
 
-  const fingerprint = document.createElement("span");
-  fingerprint.className = "host-meta";
-  fingerprint.textContent = `Fingerprint ${host.fingerprint}`;
-  const epoch = document.createElement("span");
-  epoch.className = "host-meta";
-  epoch.textContent = host.accessEpoch === null ? "Access epoch not issued" : `Access epoch ${host.accessEpoch}`;
-  info.append(titleRow, fingerprint, epoch);
+  const icon = document.createElement("span");
+  icon.className = "row-icon";
+  appendIcon(icon, "host");
 
-  if (host.authorization) {
-    const authorization = document.createElement("span");
-    authorization.className = "host-meta";
-    const familyState = host.authorization.revoked || !host.authorization.current
-      ? "revoked"
-      : host.state === "expired"
-        ? "expired"
-        : host.state === "enrollment-incomplete"
-          ? "setup incomplete"
-          : "active";
-    authorization.textContent = `Authorization ${host.authorization.id} · ${familyState} · Expires ${formatDate(host.authorization.expiresAt)}`;
-    info.append(authorization);
-  }
+  const info = document.createElement("div");
+  info.className = "row-main";
+  const title = document.createElement("span");
+  title.className = "row-title";
+  const name = textElement("span", "", `Host ${host.hostId.slice(0, 8)}`);
+  name.title = host.hostId;
+  title.append(name, textElement("span", `badge ${HOST_BADGE[host.state]}`, hostStateLabel(host.state)));
+  info.append(title, textElement("span", "row-meta", hostSummary(host)));
+
   for (const enrollment of host.pendingEnrollments) {
-    const pending = document.createElement("span");
-    pending.className = "host-meta host-enrollment-row";
-    const details = document.createElement("span");
-    details.textContent = `Approved setup ${enrollment.enrollmentId} · account epoch ${enrollment.approvedAccountEpoch} · ${enrollment.currentHostEpoch === null ? "Host identity not issued" : `host epoch ${enrollment.currentHostEpoch}`} · expires ${formatDate(enrollment.expiresAt)}`;
-    pending.append(details);
+    const pending = document.createElement("div");
+    pending.className = "pending";
+    pending.append(textElement("span", "", `Approved setup waiting for the host, expires ${formatDay(enrollment.expiresAt)}`));
     const withdraw = document.createElement("button");
     withdraw.type = "button";
-    withdraw.className = "button button-danger button-small session-revoke";
-    withdraw.textContent = "Withdraw setup";
+    withdraw.className = "button button-quiet button-danger button-small";
+    withdraw.textContent = "Withdraw";
     withdraw.setAttribute("aria-label", `Withdraw approved setup for host ${host.hostId}`);
     withdraw.disabled = !hostInventoryFresh || unknownEnrollmentIds.has(enrollment.enrollmentId);
     withdraw.addEventListener("click", () => openConfirm({ kind: "host-enrollment", host, enrollment }));
@@ -230,16 +243,39 @@ function createHostItem(host: AccountHost): HTMLLIElement {
     info.append(pending);
   }
 
-  item.append(info);
+  // Identifiers people compare with the host's own output, one click away.
+  const details = document.createElement("details");
+  details.className = "details";
+  const summary = textElement("summary", "", "Details");
+  const list = document.createElement("dl");
+  list.className = "details-list";
+  appendDetail(list, "Host ID", host.hostId);
+  appendDetail(list, "Key fingerprint", host.fingerprint.match(/.{8}/g)!.join(" "));
+  appendDetail(list, "Access epoch", host.accessEpoch ?? "Not issued");
+  if (host.authorization) {
+    appendDetail(list, "Authorization", host.authorization.id);
+    appendDetail(list, "Expires", formatDate(host.authorization.expiresAt));
+  }
+  for (const enrollment of host.pendingEnrollments) {
+    appendDetail(list, "Setup", enrollment.enrollmentId);
+    appendDetail(list, "Setup epochs", `account ${enrollment.approvedAccountEpoch} · host ${enrollment.currentHostEpoch ?? "not issued"}`);
+  }
+  details.append(summary, list);
+  info.append(details);
+  item.append(icon, info);
+
   if (host.revocable) {
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
     const revoke = document.createElement("button");
     revoke.type = "button";
-    revoke.className = "button button-danger button-small session-revoke";
-    revoke.textContent = "Revoke host";
+    revoke.className = "button button-quiet button-danger button-small";
+    revoke.textContent = "Revoke";
     revoke.setAttribute("aria-label", `Revoke host authorization for ${host.hostId}`);
     revoke.disabled = !hostInventoryFresh || unknownHostIds.has(host.hostId);
     revoke.addEventListener("click", () => openConfirm({ kind: "host", host }));
-    item.append(revoke);
+    actions.append(revoke);
+    item.append(actions);
   }
   return item;
 }
@@ -281,12 +317,14 @@ function sessionTitle(session: AccountSession): string {
   return "Other session";
 }
 
-function appendIcon(target: HTMLElement, kind: AccountSession["kind"]) {
+function appendIcon(target: HTMLElement, kind: AccountSession["kind"] | "host") {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  const d = kind === "desktop"
+  const d = kind === "host"
+    ? "M5 3.5h14A1.5 1.5 0 0 1 20.5 5v4A1.5 1.5 0 0 1 19 10.5H5A1.5 1.5 0 0 1 3.5 9V5A1.5 1.5 0 0 1 5 3.5Zm0 2v3h14v-3H5Zm0 8h14a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19v-4A1.5 1.5 0 0 1 5 13.5Zm0 2v3h14v-3H5Zm2-9h2v1.5H7V6.5Zm0 10h2V18H7v-1.5Z"
+    : kind === "desktop"
     ? "M4 4.5h16A1.5 1.5 0 0 1 21.5 6v10A1.5 1.5 0 0 1 20 17.5h-6.8l.45 2h2.1v1.5h-7.5V19.5h2.1l.45-2H4A1.5 1.5 0 0 1 2.5 16V6A1.5 1.5 0 0 1 4 4.5Zm0 2v9h16v-9H4Z"
     : "M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5Zm0 2A.5.5 0 0 0 6.5 5v14c0 .28.22.5.5.5h10a.5.5 0 0 0 .5-.5V5a.5.5 0 0 0-.5-.5H7Zm3 12.5h4v1.5h-4V17Z";
   path.setAttribute("d", d);
@@ -294,43 +332,42 @@ function appendIcon(target: HTMLElement, kind: AccountSession["kind"]) {
   target.append(svg);
 }
 
+function sessionMeta(session: AccountSession): HTMLSpanElement {
+  const meta = textElement("span", "row-meta", `Active ${timeAgo(session.updatedAt)} · Signed in ${formatDay(session.createdAt)}`);
+  meta.title = `Last active ${formatDate(session.updatedAt)}. Expires ${formatDate(session.expiresAt)}.`;
+  return meta;
+}
+
 function createSessionItem(session: AccountSession): HTMLLIElement {
   const item = document.createElement("li");
-  item.className = "session-item";
+  item.className = "row";
 
   const icon = document.createElement("span");
-  icon.className = "session-kind-icon";
+  icon.className = "row-icon";
   appendIcon(icon, session.kind);
 
-  const info = document.createElement("span");
-  info.className = "session-info";
-  const titleRow = document.createElement("span");
-  titleRow.className = "session-title-row";
-  const title = document.createElement("strong");
-  title.className = "session-title";
-  title.textContent = sessionTitle(session);
-  titleRow.append(title);
+  const info = document.createElement("div");
+  info.className = "row-main";
+  const title = document.createElement("span");
+  title.className = "row-title";
+  title.append(document.createTextNode(sessionTitle(session)));
+  if (session.isCurrent) title.append(textElement("span", "badge badge-neutral", "Current"));
+  info.append(
+    title,
+    sessionMeta(session),
+  );
 
-  if (session.isCurrent) {
-    const current = document.createElement("span");
-    current.className = "current-pill";
-    current.textContent = "Current";
-    titleRow.append(current);
-  }
-
-  const meta = document.createElement("span");
-  meta.className = "session-meta";
-  meta.textContent = `Added ${formatDate(session.createdAt)} · Active ${formatDate(session.updatedAt)} · Expires ${formatDate(session.expiresAt)}`;
-  info.append(titleRow, meta);
-
+  const actions = document.createElement("div");
+  actions.className = "row-actions";
   const revoke = document.createElement("button");
   revoke.type = "button";
-  revoke.className = "button button-danger button-small session-revoke";
+  revoke.className = "button button-quiet button-danger button-small";
   revoke.textContent = "Revoke";
   revoke.setAttribute("aria-label", `Revoke ${sessionTitle(session)} session`);
   revoke.addEventListener("click", () => openConfirm({ kind: "single", sessionId: session.id, label: sessionTitle(session) }));
+  actions.append(revoke);
 
-  item.append(icon, info, revoke);
+  item.append(icon, info, actions);
   return item;
 }
 
@@ -350,6 +387,8 @@ function setProfile(me: MeResponse) {
     profileImage.src = image;
   }
   if (profileName) profileName.textContent = name;
+  if (topbarName) topbarName.textContent = name;
+  if (topbarInitials) topbarInitials.textContent = initials(name);
   if (profileHandle) profileHandle.textContent = me.user.githubLogin ? `@${me.user.githubLogin}` : "GitHub account";
   if (profileEmail) profileEmail.textContent = me.user.email || "Not shared with Lomi";
   if (profileStatus) {
@@ -387,7 +426,7 @@ async function loadSessions(append = false) {
     if (loadMoreButton) loadMoreButton.hidden = !nextCursor;
     if (sessionsEmpty) sessionsEmpty.hidden = totalShown !== 0;
     setSessionCount(totalShown);
-    showSessionStatus(totalShown ? `${totalShown} ${totalShown === 1 ? "session" : "sessions"} shown` : "No active sessions were returned.", "success");
+    showSessionStatus(totalShown ? `${totalShown} ${totalShown === 1 ? "session" : "sessions"} shown` : "No active sessions were returned.", "quiet");
   } catch (error) {
     const friendly = userFacingError(error);
     showSessionStatus(friendly.message, "danger", friendly.requestId);
@@ -434,9 +473,9 @@ async function loadHostPage(cursor: string | null = null, clearUnknown = false) 
     if (loadMoreHostsButton) loadMoreHostsButton.hidden = nextHostCursor === null;
     if (firstHostsPageButton) firstHostsPageButton.hidden = currentHostCursor === null;
     if (currentHosts.length === 0 && currentHostCursor === null) {
-      showHostStatus("No Remote hosts are associated with this account.", "success");
+      showHostStatus("No Remote hosts are associated with this account.", "quiet");
     } else {
-      showHostStatus(`Showing ${currentHosts.length} Remote ${currentHosts.length === 1 ? "host" : "hosts"}${nextHostCursor ? " · more hosts are available" : ""}.`, "success");
+      showHostStatus(`Showing ${currentHosts.length} Remote ${currentHosts.length === 1 ? "host" : "hosts"}${nextHostCursor ? " · more hosts are available" : ""}.`, "quiet");
     }
   } catch (error) {
     hostInventoryFresh = false;
@@ -844,5 +883,17 @@ cancelButton?.addEventListener("click", () => confirmDialog?.close());
 confirmDialog?.addEventListener("close", () => { pendingAction = null; });
 reauthStartButton?.addEventListener("click", () => void startGithubReauth());
 reauthContinueButton?.addEventListener("click", () => void continueReauthenticatedAction());
+
+signOutButton?.addEventListener("click", async () => {
+  signOutButton.disabled = true;
+  try {
+    const result = await authClient.signOut();
+    if (result.error) throw new Error("SIGN_OUT_FAILED");
+    window.location.replace("/login");
+  } catch {
+    signOutButton.disabled = false;
+    setPageStatus("We couldn’t sign you out. Try again in a moment.", "danger");
+  }
+});
 
 void loadAccount();

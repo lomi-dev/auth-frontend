@@ -17,7 +17,7 @@ interface DeviceVerification {
 }
 
 const heading = document.querySelector<HTMLHeadingElement>("#device-title");
-const safetyCopy = document.querySelector<HTMLElement>("#device-safety-note .notice-row > span:last-child");
+const safetyCopy = document.querySelector<HTMLElement>("#device-safety-note [data-notice-copy]");
 const hostConsent = document.querySelector<HTMLElement>("#host-consent");
 const statusBox = document.querySelector<HTMLParagraphElement>("#device-status");
 const noSession = document.querySelector<HTMLElement>("#device-no-session");
@@ -81,8 +81,21 @@ function setStatus(message: string, tone: "info" | "success" | "warning" | "dang
   if (!statusBox) return;
   statusBox.className = `notice notice-${tone} status-message`;
   statusBox.textContent = message;
-  statusBox.hidden = false;
+  statusBox.hidden = !message;
 }
+
+const codeCells = Array.from(document.querySelectorAll<HTMLElement>(".otp-cell"));
+
+/** Draw the input's value into the OTP cells and mark the one that takes the next character. */
+function renderCodeCells() {
+  if (!codeInput) return;
+  const chars = codeInput.value.replace(/[^a-z0-9]/gi, "").toUpperCase();
+  codeCells.forEach((cell, index) => {
+    cell.textContent = chars[index] ?? "";
+    cell.classList.toggle("is-active", index === Math.min(chars.length, codeCells.length - 1));
+  });
+}
+renderCodeCells();
 
 function setCodeError(message: string) {
   if (!codeInput || !codeError) return;
@@ -128,26 +141,26 @@ function formatExpiry(value: string): string | null {
 
 function showExpiry(value: string | undefined) {
   if (!reviewExpiry) return;
-  const copy = reviewExpiry.querySelector<HTMLElement>(".notice-row > span:last-child");
+  const copy = reviewExpiry.querySelector<HTMLElement>("[data-notice-copy]");
   if (!copy) return;
   while (copy.firstChild) copy.removeChild(copy.firstChild);
 
   const strong = document.createElement("strong");
-  strong.textContent = "Keep your code private.";
+  strong.textContent = "Keep this code private.";
   copy.append(strong, document.createTextNode(" "));
 
   const expiryDate = value ? new Date(value) : null;
   const expiry = value ? formatExpiry(value) : null;
   if (!expiry) {
-    copy.append(document.createTextNode("This code can expire at any time. Start a new request in Lomi if it expires."));
+    copy.append(document.createTextNode("It can expire at any time."));
     return;
   }
 
-  copy.append(document.createTextNode("This request expires at "));
+  copy.append(document.createTextNode("It expires at "));
   const time = document.createElement("time");
   time.dateTime = expiryDate?.toISOString() ?? "";
   time.textContent = expiry;
-  copy.append(time, document.createTextNode(". Return to Lomi after making your decision."));
+  copy.append(time, document.createTextNode("."));
 }
 
 async function verifyCode(value: string) {
@@ -161,7 +174,8 @@ async function verifyCode(value: string) {
   const generation = reviewGeneration;
   currentCode = value;
   clearCodeError();
-  codeInput.value = formatDeviceCode(value);
+  codeInput.value = value;
+  renderCodeCells();
   codeInput.disabled = true;
   const submit = codeForm.querySelector<HTMLButtonElement>("button[type=submit]");
   if (submit) {
@@ -217,8 +231,8 @@ async function verifyCode(value: string) {
     approve.textContent = host ? "Authorize this host" : "Approve this device";
     if (hostConsent) hostConsent.hidden = !host;
     if (safetyCopy) safetyCopy.textContent = host
-      ? "Only authorize a host you just started. Check that the code above exactly matches the code on your host. This authorizes the host for the selected Lomi account."
-      : "Only approve a request you just started. Check that the code above exactly matches Lomi desktop. This connects the app to your Lomi account; it does not grant access to private GitHub repositories.";
+      ? "Authorize only a host you just started, and only if this code matches the one it shows. Signing out of this browser won’t remove the authorization."
+      : "Approve only a request you just started, and only if this code matches the one Lomi desktop shows. It doesn’t grant access to your GitHub repositories.";
     reviewCode.textContent = formatDeviceCode(value);
     if (host) {
       document.querySelector("#review-host-fingerprint")!.textContent = formatHostFingerprint(data.hostKeyFingerprint);
@@ -227,7 +241,7 @@ async function verifyCode(value: string) {
     showExpiry(data.expiresAt);
     codeForm.hidden = true;
     review.hidden = false;
-    setStatus("The code is valid. Review the request before approving it.", "success");
+    setStatus("", "success");
     approve.focus();
   } catch (error) {
     if (generation !== reviewGeneration) return;
@@ -294,7 +308,8 @@ async function start() {
 
   if (initialCode) {
     currentCode = initialCode;
-    if (codeInput) codeInput.value = formatDeviceCode(initialCode);
+    if (codeInput) codeInput.value = initialCode;
+    renderCodeCells();
   }
 
   if (hadCode && !initialCode) {
@@ -302,7 +317,14 @@ async function start() {
   }
 
   if (codeForm && codeInput) {
+    // Typing always continues at the end, like a one-time-code field.
+    const caretToEnd = () => codeInput.setSelectionRange(codeInput.value.length, codeInput.value.length);
+    for (const type of ["focus", "click", "keyup"]) codeInput.addEventListener(type, caretToEnd);
     codeInput.addEventListener("input", () => {
+      // Keep only characters the code alphabet uses (no I, O, 0 or 1).
+      const cleaned = codeInput.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 8);
+      if (cleaned !== codeInput.value) codeInput.value = cleaned;
+      renderCodeCells();
       resetReview();
       clearCodeError();
       const normalized = normalizeDeviceCode(codeInput.value);
@@ -376,8 +398,8 @@ async function checkSession(accountChanged = false) {
     }
     showSession(user);
     setStatus(accountChanged
-      ? "The signed-in account changed. Review the account above, then check the code again."
-      : "Check that the code came from the Lomi request you just started.", "info");
+      ? "The signed-in account changed. Check the account below, then enter the code again."
+      : "", "info");
     if (codeInput) codeInput.disabled = false;
   } catch (error) {
     if (generation !== reviewGeneration) return;

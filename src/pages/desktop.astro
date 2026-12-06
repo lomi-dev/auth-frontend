@@ -8,72 +8,24 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   pageClass="page-desktop"
   currentPage="desktop"
 >
-  <section class="desktop-status panel" aria-labelledby="desktop-title">
-    <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Lomi desktop</span>
-    <h1 id="desktop-title">Authenticating with GitHub</h1>
-    <p id="desktop-status" class="desktop-copy" role="status" aria-live="polite">You will automatically be redirected.</p>
-    <div id="desktop-consent" hidden>
-      <p class="desktop-copy">An app on this computer (local port <strong id="desktop-port"></strong>) asks to sign in to Lomi desktop with your account.</p>
-      <p class="desktop-copy">Code: <strong id="desktop-code"></strong></p>
-      <p class="desktop-copy">Continue only if you just started sign-in in Lomi and this code matches the one it shows, if any.</p>
+  <img class="mark" src="/icons/lomi-app-icon.svg" alt="" width="40" height="40" />
+  <h1 id="desktop-title">Authenticating with GitHub</h1>
+  <p id="desktop-status" class="lede" role="status" aria-live="polite">You will automatically be redirected.</p>
+
+  <div id="desktop-consent" hidden>
+    <p class="lede">Continue only if Lomi desktop on this computer shows the same code.</p>
+    <p id="desktop-code" class="code-display" aria-label="Sign-in code"></p>
+    <p class="small mt-sm">Local port <span id="desktop-port" class="mono"></span></p>
+    <div class="stack mt-lg">
       <button id="desktop-allow" class="button button-primary button-full" type="button">Sign in to Lomi desktop</button>
       <button id="desktop-cancel" class="button button-secondary button-full" type="button">Cancel</button>
     </div>
-    <p id="desktop-error" class="desktop-error" role="alert" hidden></p>
-    <noscript>
-      <p class="notice notice-warning">Turn on JavaScript, then start sign-in again in Lomi.</p>
-    </noscript>
-  </section>
+  </div>
+
+  <p id="desktop-error" class="lede" role="alert" hidden></p>
+  <noscript>
+    <p class="notice mt-md">Turn on JavaScript, then start sign-in again in Lomi.</p>
+  </noscript>
 </BaseLayout>
 
 <script src="../scripts/desktop.ts"></script>
-
-<style>
-  .desktop-status {
-    width: min(100%, 520px);
-    padding: clamp(28px, 6vw, 48px);
-    text-align: center;
-  }
-
-  .desktop-status h1 {
-    margin: 20px 0 12px;
-    font-size: clamp(28px, 6vw, 36px);
-  }
-
-  .desktop-copy,
-  .desktop-error {
-    margin-bottom: 0;
-    font-size: 15px;
-    line-height: 1.55;
-  }
-
-  .desktop-copy {
-    color: var(--text-soft);
-  }
-
-  #desktop-consent {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    text-align: left;
-  }
-
-  #desktop-consent .button-primary {
-    margin-top: 12px;
-  }
-
-  #desktop-consent strong {
-    border-radius: var(--radius-sm);
-    background: var(--surface-higher);
-    padding: 1px 6px;
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .desktop-error {
-    color: var(--danger);
-  }
-</style>

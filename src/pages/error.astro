@@ -8,81 +8,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   pageClass="page-error"
   currentPage="error"
 >
-  <section class="error-panel panel" aria-labelledby="error-title">
-    <div class="error-symbol" aria-hidden="true">!</div>
-    <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Sign-in issue</span>
-    <h1 id="error-title">We couldn’t finish sign-in.</h1>
-    <p id="error-copy" class="copy">The request did not complete. You can try signing in again when you’re ready.</p>
-    <div id="error-request" class="error-request" hidden>
-      <span>Request reference</span>
-      <code id="error-request-id"></code>
-    </div>
+  <img class="mark" src="/icons/lomi-app-icon.svg" alt="" width="40" height="40" />
+  <h1 id="error-title">We couldn’t finish sign-in.</h1>
+  <p id="error-copy" class="lede">The request did not complete. You can try signing in again when you’re ready.</p>
+  <p id="error-request" class="small mt-sm" hidden>Reference <code id="error-request-id" class="mono"></code></p>
+  <div class="stack mt-lg">
     <a id="error-retry" class="button button-primary button-full" href="/login" hidden>Try again</a>
-    <a id="error-back" class="error-back" href="/login" hidden>Back to Lomi account</a>
-    <noscript><p class="copy">Turn on JavaScript to review this sign-in issue. For desktop sign-in, start again in Lomi.</p></noscript>
-  </section>
+    <a id="error-back" class="button button-secondary button-full" href="/login" hidden>Back to Lomi account</a>
+  </div>
+  <noscript><p class="notice mt-md">Turn on JavaScript to review this sign-in issue. For desktop sign-in, start again in Lomi.</p></noscript>
 </BaseLayout>
 
 <script src="../scripts/error.ts"></script>
-
-<style>
-  .error-panel {
-    width: min(100%, 480px);
-    padding: clamp(28px, 6vw, 48px);
-    text-align: center;
-  }
-
-  .error-symbol {
-    display: grid;
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 20px;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
-    border-radius: var(--radius-lg);
-    background: var(--warning-bg);
-    color: var(--warning);
-    font-size: 24px;
-    font-weight: 800;
-  }
-
-  .error-panel .eyebrow {
-    justify-content: center;
-  }
-
-  .error-panel h1 {
-    margin-top: 16px;
-    font-size: clamp(28px, 7vw, 36px);
-  }
-
-  .error-panel .copy {
-    margin-bottom: 24px;
-  }
-
-  .error-request {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-bottom: 20px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--canvas-raised);
-    padding: 12px;
-    color: var(--text-muted);
-    font-size: 12px;
-  }
-
-  .error-request code {
-    color: var(--text);
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-
-  .error-back {
-    display: inline-block;
-    margin-top: 16px;
-    color: var(--text-soft);
-    font-size: 14px;
-    font-weight: 600;
-  }
-</style>

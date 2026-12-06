@@ -29,6 +29,8 @@ const requestId = readRemoteRequest(location.search, location.href);
 let destination: string | null = null;
 let busy = false;
 function showError(message: string) {
+  const title = document.querySelector("#remote-title");
+  if (title) title.textContent = "Couldn’t log in to Remote";
   errorBox.textContent = message;
   errorBox.hidden = false;
 }
@@ -83,7 +85,7 @@ async function start() {
       throw new Error("INVALID_REQUEST");
     if (consent === "workspace") {
       accessDescription.textContent =
-        "Sign in to see the computers and workspaces shared with your Lomi account. Shared workspaces connect automatically.";
+        "Lomi Remote will show the computers and workspaces shared with your account.";
       approve.textContent = "Continue";
     }
     const name = me.user.displayName || me.user.githubLogin || "Lomi account";
@@ -119,7 +121,7 @@ async function start() {
     }
     status.hidden = true;
     showError(
-      "We couldn’t verify this request. It may have expired, already been handled, or the service may be unavailable. Start sign-in again on Lomi Remote.",
+      "This request can’t be used. It may have expired or already been handled. Start sign-in again on Lomi Remote.",
     );
   }
 }
