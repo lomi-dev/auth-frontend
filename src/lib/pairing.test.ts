@@ -51,7 +51,8 @@ describe("parsePairResult", () => {
   test("reads the spec body and the empty state", () => {
     const pair = parsePairResult(PAIRED)!;
     expect(pair.members.map(member => member.name)).toEqual(["woro-macbook", "iPhone"]);
-    expect(parsePairResult({ pair: null })).toBeNull();
+    expect(parsePairResult({ pair: null })).toBeNull();    // 40 emoji are 40 characters in Postgres but 80 UTF-16 units.
+    expect(parsePairResult({ pair: { ...PAIRED.pair, members: [{ ...PAIRED.pair.members[0], name: "📱".repeat(40) }, PAIRED.pair.members[1]] } })?.members[0].name).toHaveLength(80);
   });
 
   test("rejects bodies that are not a pair", () => {

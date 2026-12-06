@@ -224,6 +224,8 @@ function showView(moveFocus: boolean) {
     if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  // The reauth panel belongs to the view its pending action came from.
+  if (reauthPanel && reauthIntent) reauthPanel.hidden = view !== (reauthIntent.kind === "pair" ? "devices" : "sessions");
   const crumb = document.querySelector<HTMLElement>("#crumb-current");
   const section = document.querySelector<HTMLElement>(`[data-view="${view}"]`);
   if (crumb && section?.dataset.title) crumb.textContent = section.dataset.title;
@@ -296,20 +298,24 @@ function setPairState(state: PairState) {
   setCount("[data-device-count]", state.kind === "paired" ? "2" : state.kind === "empty" ? "0" : "—");
 }
 
-async function loadPair() {
+/** Loads the pair into the view; `false` when it could not be loaded. */
+async function loadPair(): Promise<boolean> {
   if (refreshPairButton) refreshPairButton.disabled = true;
   showPairStatus("Loading connected devices…", "quiet");
   try {
     const pair = await fetchPair();
     setPairState(pair ? { kind: "paired", pair } : { kind: "empty" });
     showPairStatus(pair ? `Connected: ${pairTitle(pair)}.` : "No connection.", "quiet");
+    return true;
   } catch (error) {
     setPairState({ kind: "error" });
     if (apiErrorCode(error) === "SESSION_REQUIRED" || apiErrorCode(error) === "AUTH_REQUIRED") {
-      window.location.replace(buildLoginUrl("/account"));
-      return;
+      const intent = readReauthIntent(window.location.search);
+      window.location.replace(buildLoginUrl(intent ? buildReauthReturn(intent) : "/account"));
+      return false;
     }
     showPairStatus(`We couldn’t load your connected devices. ${userFacingError(error).message}`, "danger");
+    return false;
   } finally {
     if (refreshPairButton) refreshPairButton.disabled = false;
   }
@@ -333,13 +339,19 @@ async function performDisconnect() {
       window.location.replace(buildLoginUrl(buildReauthReturn({ kind: "pair" })));
       return;
     }
+    // The disconnect button may disappear below, so focus goes to the view heading.
     if (typeof outcome === "object") {
-      showPairStatus(`The devices were not disconnected. ${userFacingError(outcome.error).message}`, "danger");
+      // A timeout may still have disconnected on the server: show the state as it is now.
+      const loaded = await loadPair();
+      const certain = (outcome.error as { effect?: unknown } | null)?.effect === "none";
+      if (loaded) showPairStatus(`${certain ? "The devices were not disconnected." : "Lomi couldn’t confirm the disconnect; the list shows the current state."} ${userFacingError(outcome.error).message}`, "danger");
+      document.querySelector<HTMLElement>("#devices-title")?.focus();
       return;
     }
+    reauthIntent = null;
     if (reauthPanel) reauthPanel.hidden = true;
-    await loadPair();
-    showPairStatus(outcome === "revoked" ? "Devices disconnected. They no longer see each other’s workspaces." : "There was no connection to disconnect.", "success");
+    if (await loadPair()) showPairStatus(outcome === "revoked" ? "Devices disconnected. They no longer see each other’s workspaces." : "There was no connection to disconnect.", "success");
+    document.querySelector<HTMLElement>("#devices-title")?.focus();
   } finally {
     if (confirmButton) {
       confirmButton.disabled = false;

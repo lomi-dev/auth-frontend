@@ -644,6 +644,13 @@ import BrandWordmark from "../components/BrandWordmark.astro";
     gap: 12px;
   }
 
+  #pair-view :global(.device-name),
+  #pair-view :global(.device-details dd),
+  .metric-text,
+  #overview-devices :global(.mini-title) {
+    unicode-bidi: isolate;
+  }
+
   #pair-view :global(.device-name) {
     overflow-wrap: anywhere;
     font-size: 15px;

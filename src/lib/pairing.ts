@@ -53,7 +53,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function validMember(value: unknown, slot: 1 | 2): value is PairMember {
   return isRecord(value) && value.slot === slot && KINDS.includes(value.kind as string) &&
-    typeof value.name === "string" && value.name.length >= 1 && value.name.length <= 40 &&
+    typeof value.name === "string" && value.name.length >= 1 && [...value.name].length <= 40 /* code points, as Postgres char_length */ &&
     (value.lastSeenAt === null || (typeof value.lastSeenAt === "string" && /^\d{1,16}$/.test(value.lastSeenAt)));
 }
 
