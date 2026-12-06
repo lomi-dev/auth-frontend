@@ -27,6 +27,8 @@ export default defineConfig({
         "/health": authApiProxy,
         "/remote/consumer-authorizations": authApiProxy,
         "/remote/host-authorizations": authApiProxy,
+        "/remote/hosts": authApiProxy,
+        "/remote/enrollments": authApiProxy,
         "/remote/pair": authApiProxy,
       },
     },
