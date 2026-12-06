@@ -11,7 +11,7 @@ export function loginContext(returnTo: string): { title: string; description: st
     return { title: "Sign in to connect a device", description: "Sign in, then check the code and approve the device." };
   }
   if (returnTo.startsWith("/account?reauth=")) {
-    return { title: "Confirm it’s you", description: "Sign in again before you change your active sessions." };
+    return { title: "Confirm it’s you", description: "Sign in again before you change your sessions or connected devices." };
   }
   return null;
 }

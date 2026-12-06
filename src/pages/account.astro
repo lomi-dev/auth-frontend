@@ -5,7 +5,7 @@ import BrandWordmark from "../components/BrandWordmark.astro";
 
 <BaseLayout
   title="Your account"
-  description="Manage your Lomi profile, sessions and Remote hosts."
+  description="Manage your Lomi profile, sessions and connected devices."
   pageClass="page-account"
   currentPage="account"
   layout="app"
@@ -28,10 +28,10 @@ import BrandWordmark from "../components/BrandWordmark.astro";
           <span>Sessions</span>
           <span class="nav-count" data-session-count></span>
         </a>
-        <a class="nav-link" href="#hosts" data-nav="hosts">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01" /></svg>
-          <span>Remote hosts</span>
-          <span class="nav-count" data-host-count></span>
+        <a class="nav-link" href="#devices" data-nav="devices">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v9H3zM6 18h6M9 14v4M17 8h4v12h-4z" /></svg>
+          <span>Connected devices</span>
+          <span class="nav-count" data-device-count></span>
         </a>
       </nav>
 
@@ -58,11 +58,22 @@ import BrandWordmark from "../components/BrandWordmark.astro";
         <p id="account-status" class="notice account-status" role="status" aria-live="polite">Loading your account…</p>
 
         <div id="account-content" hidden>
+          <section id="reauth-panel" class="panel reauth" hidden aria-labelledby="reauth-title">
+            <div>
+              <h2 id="reauth-title">Verify with GitHub to continue</h2>
+              <p id="reauth-description" class="small">A fresh sign-in is required for this account security change.</p>
+            </div>
+            <div class="reauth-actions">
+              <button id="reauth-start" class="button button-primary button-small" type="button">Verify with GitHub</button>
+              <button id="reauth-continue" class="button button-primary button-small" type="button" hidden>Continue revoking sessions</button>
+            </div>
+          </section>
+
           <section data-view="overview" data-title="Overview" aria-labelledby="overview-title">
             <header class="page-head">
               <div>
                 <h1 id="overview-title" tabindex="-1">Overview</h1>
-                <p class="page-sub">Your Lomi account, where it’s signed in and which hosts can reach it.</p>
+                <p class="page-sub">Your Lomi account, where it’s signed in and which devices are connected.</p>
               </div>
             </header>
 
@@ -87,10 +98,10 @@ import BrandWordmark from "../components/BrandWordmark.astro";
                 <span class="metric-value" data-session-count>—</span>
                 <span class="metric-foot">Browsers and desktop apps</span>
               </a>
-              <a class="panel metric" href="#hosts">
-                <span class="metric-label">Remote hosts</span>
-                <span class="metric-value" data-host-count>—</span>
-                <span class="metric-foot">Computers sharing with you</span>
+              <a class="panel metric" href="#devices">
+                <span class="metric-label">Connected devices</span>
+                <span id="overview-pair" class="metric-value metric-text">—</span>
+                <span class="metric-foot">Pair devices in the Lomi app</span>
               </a>
               <div class="panel metric">
                 <span class="metric-label">This session expires</span>
@@ -108,13 +119,13 @@ import BrandWordmark from "../components/BrandWordmark.astro";
                 <ul id="overview-sessions" class="mini-list" aria-label="Most recent sessions"></ul>
                 <p class="panel-empty" data-empty-for="overview-sessions">No active sessions.</p>
               </section>
-              <section class="panel" aria-labelledby="overview-hosts-title">
+              <section class="panel" aria-labelledby="overview-devices-title">
                 <header class="panel-head">
-                  <h2 id="overview-hosts-title">Remote hosts</h2>
-                  <a class="panel-link" href="#hosts">View all</a>
+                  <h2 id="overview-devices-title">Connected devices</h2>
+                  <a class="panel-link" href="#devices">Manage</a>
                 </header>
-                <ul id="overview-hosts" class="mini-list" aria-label="Remote hosts"></ul>
-                <p class="panel-empty" data-empty-for="overview-hosts">No hosts yet.</p>
+                <ul id="overview-devices" class="mini-list" aria-label="Connected devices"></ul>
+                <p class="panel-empty" data-empty-for="overview-devices">No connection. Pair devices in the Lomi app.</p>
               </section>
             </div>
           </section>
@@ -128,17 +139,6 @@ import BrandWordmark from "../components/BrandWordmark.astro";
               <button id="revoke-all-sessions" class="button button-danger button-small" type="button">Sign out of all sessions</button>
             </header>
 
-            <section id="reauth-panel" class="panel reauth" hidden aria-labelledby="reauth-title">
-              <div>
-                <h2 id="reauth-title">Verify with GitHub to continue</h2>
-                <p id="reauth-description" class="small">A fresh sign-in is required for this account security change.</p>
-              </div>
-              <div class="reauth-actions">
-                <button id="reauth-start" class="button button-primary button-small" type="button">Verify with GitHub</button>
-                <button id="reauth-continue" class="button button-primary button-small" type="button" hidden>Continue revoking sessions</button>
-              </div>
-            </section>
-
             <div class="panel table table-sessions">
               <div class="thead" aria-hidden="true"><span>Device</span><span>Last active</span><span>Signed in</span><span>Expires</span><span></span></div>
               <p id="session-list-status" class="loading-line list-status" role="status" aria-live="polite">Loading sessions…</p>
@@ -150,25 +150,19 @@ import BrandWordmark from "../components/BrandWordmark.astro";
             </div>
           </section>
 
-          <section data-view="hosts" data-title="Remote hosts" aria-labelledby="hosts-title" hidden>
+          <section data-view="devices" data-title="Connected devices" aria-labelledby="devices-title" hidden>
             <header class="page-head">
               <div>
-                <h1 id="hosts-title" tabindex="-1">Remote hosts</h1>
-                <p class="page-sub">Computers that can share projects with you through Lomi Remote. Revoking a host never deletes its files.</p>
+                <h1 id="devices-title" tabindex="-1">Connected devices</h1>
+                <p class="page-sub">Two of your devices can see each other’s workspaces. Connect them in the Lomi app; here you can only disconnect them.</p>
               </div>
-              <button id="refresh-hosts" class="button button-secondary button-small" type="button">Refresh</button>
+              <div class="head-actions">
+                <button id="refresh-pair" class="button button-secondary button-small" type="button">Refresh</button>
+                <button id="disconnect-pair" class="button button-danger button-small" type="button" hidden>Disconnect</button>
+              </div>
             </header>
-
-            <div class="panel table table-hosts">
-              <div class="thead" aria-hidden="true"><span>Host</span><span>Status</span><span>Access</span><span></span></div>
-              <p id="host-list-status" class="loading-line list-status" role="status" aria-live="polite">Loading Remote hosts…</p>
-              <ul id="hosts-list" class="list" aria-label="Authorized Remote hosts"></ul>
-              <p id="hosts-empty" class="empty" hidden>No hosts yet. Hosts you authorize from the Lomi CLI or desktop app appear here.</p>
-            </div>
-            <div class="list-foot">
-              <button id="first-hosts-page" class="button button-secondary button-small" type="button" hidden>Back to first page</button>
-              <button id="load-more-hosts" class="button button-secondary button-small" type="button" hidden>Load next hosts</button>
-            </div>
+            <p id="pair-status" class="visually-hidden" role="status" aria-live="polite">Loading connected devices…</p>
+            <div id="pair-view"></div>
           </section>
         </div>
 
@@ -508,6 +502,14 @@ import BrandWordmark from "../components/BrandWordmark.astro";
     line-height: 1.15;
   }
 
+  .metric-text {
+    overflow: hidden;
+    font-size: 20px;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .metric-foot {
     color: var(--text-muted);
     font-size: 13px;
@@ -565,9 +567,6 @@ import BrandWordmark from "../components/BrandWordmark.astro";
     --cols: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 88px;
   }
 
-  .table-hosts {
-    --cols: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.6fr) 88px;
-  }
 
   .thead {
     display: grid;
@@ -610,6 +609,72 @@ import BrandWordmark from "../components/BrandWordmark.astro";
 
   .list-foot:not(:has(.button:not([hidden]))) {
     display: none;
+  }
+
+  /* ---- Connected devices ---- */
+  .head-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .pair-status {
+    margin-bottom: 16px;
+  }
+
+  #pair-view :global(.device-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #pair-view :global(.device-card) {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 20px;
+  }
+
+  #pair-view :global(.device-head) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #pair-view :global(.device-name) {
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    font-stretch: 100%;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  #pair-view :global(.device-kind),
+  #pair-view :global(.device-details dt) {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  #pair-view :global(.device-details) {
+    display: grid;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+
+  #pair-view :global(.device-details dd) {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+  }
+
+  #pair-view :global(.pair-empty) {
+    padding: 18px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
   }
 
   .reauth {
@@ -763,6 +828,10 @@ import BrandWordmark from "../components/BrandWordmark.astro";
     .metrics {
       grid-template-columns: minmax(0, 1fr);
       gap: 12px;
+    }
+
+    #pair-view :global(.device-grid) {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .profile {

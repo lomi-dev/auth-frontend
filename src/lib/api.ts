@@ -47,41 +47,6 @@ export interface SessionListResponse {
   nextCursor: string | null;
 }
 
-export type HostInventoryState = "enrollment-incomplete" | "revoked" | "expired" | "authorized";
-
-export interface PendingHostEnrollment {
-  enrollmentId: string;
-  approvedAccountEpoch: string;
-  fingerprint: string;
-  expiresAt: string;
-  currentHostEpoch: string | null;
-}
-
-export interface AccountHost {
-  hostId: string;
-  fingerprint: string;
-  accessEpoch: string | null;
-  finalized: boolean;
-  authorization: {
-    id: string;
-    hostAccessEpoch: string;
-    revoked: boolean;
-    confirmed: boolean;
-    expiresAt: string;
-    current: boolean;
-  } | null;
-  pendingEnrollments: PendingHostEnrollment[];
-  connectionStatus: "unknown";
-  sharingStatus: "unknown";
-  state: HostInventoryState;
-  revocable: boolean;
-}
-
-export interface HostInventoryResponse {
-  hosts: AccountHost[];
-  nextCursor: string | null;
-}
-
 function makeApiError(code: string, status: number | null, requestId: string | null, effect: "none" | "unknown" | null = null): ApiError {
   const error = new Error(code) as ApiError;
   error.code = code;
@@ -158,15 +123,13 @@ export function userFacingError(error: unknown): { message: string; requestId: s
     NETWORK_ERROR: "We couldn’t reach Lomi. Check your connection and try again.",
     SERVICE_UNAVAILABLE: "Lomi is temporarily unavailable. Try again shortly.",
     RATE_LIMITED: "Too many requests. Wait a moment, then try again.",
-    RESOURCE_EXHAUSTED: "This host has too many pending setups to show at once. Withdraw individual setups and refresh the list.",
+    RESOURCE_EXHAUSTED: "Too many requests. Wait a moment, then try again.",
     SESSION_REQUIRED: "Your session has ended. Sign in to continue.",
-    AUTH_REQUIRED: "Sign in again to manage Remote hosts.",
+    AUTH_REQUIRED: "Sign in again to continue.",
     ACCOUNT_SUSPENDED: "This Lomi account is currently unavailable.",
     FORBIDDEN: "You don’t have permission to do that.",
     SCOPE_DENIED: "You don’t have permission to do that.",
-    INVALID_ARGUMENT: "The Remote host information changed. Refresh the list before continuing.",
-    OUTCOME_UNKNOWN: "Lomi could not confirm the result. Check the current Remote host list before acting again.",
-    STALE_STATE: "The pending setup changed before Lomi withdrew it. Refresh the host list before continuing.",
+    INVALID_ARGUMENT: "Check the information and try again.",
     NOT_FOUND: "That session could not be found. It may have already been removed.",
     VALIDATION_FAILED: "Check the information and try again.",
     REAUTH_REQUIRED: "Verify your GitHub account again to continue.",

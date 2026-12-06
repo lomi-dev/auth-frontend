@@ -19,7 +19,7 @@
 		Strict-Transport-Security "max-age=31536000"
 		?Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 	}
-	@api path /api/auth/* /v1/* /health/* /remote/consumer-authorizations /remote/consumer-authorizations/* /remote/host-authorizations/* /remote/hosts /remote/hosts/* /remote/enrollments /remote/enrollments/*
+	@api path /api/auth/* /v1/* /health/* /remote/consumer-authorizations /remote/consumer-authorizations/* /remote/host-authorizations/* /remote/hosts /remote/hosts/* /remote/enrollments /remote/enrollments/* /remote/pair
 	handle @api {
 		request_body {
 			max_size 16KB

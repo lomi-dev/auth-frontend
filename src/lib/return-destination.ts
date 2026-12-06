@@ -60,15 +60,16 @@ export function buildLoginUrl(returnTo: string): string {
 
 export type ReauthIntent =
   | { kind: "single"; sessionId: string }
-  | { kind: "all" };
+  | { kind: "all" }
+  | { kind: "pair" };
 
 export function readReauthIntent(search: string): ReauthIntent | null {
   const params = new URLSearchParams(search);
   const kinds = params.getAll("reauth");
   if (kinds.length !== 1) return null;
 
-  if (kinds[0] === "all" && [...params.keys()].every((key) => key === "reauth")) {
-    return { kind: "all" };
+  if ((kinds[0] === "all" || kinds[0] === "pair") && [...params.keys()].every((key) => key === "reauth")) {
+    return { kind: kinds[0] };
   }
 
   if (kinds[0] === "single") {
@@ -86,7 +87,7 @@ export function readReauthIntent(search: string): ReauthIntent | null {
 }
 
 export function buildReauthReturn(intent: ReauthIntent): string {
-  if (intent.kind === "all") return "/account?reauth=all";
+  if (intent.kind !== "single") return `/account?reauth=${intent.kind}`;
   const params = new URLSearchParams({ reauth: "single", session: intent.sessionId });
   return `/account?${params.toString()}`;
 }
