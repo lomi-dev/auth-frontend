@@ -15,10 +15,10 @@ describe("timeAgo", () => {
   });
 
   test("falls back to a date after four weeks", () => {
-    expect(timeAgo(ago(40 * 86400), now)).toBe(`on ${formatDay(ago(40 * 86400))}`);
+    expect(timeAgo(ago(40 * 86400), now)).toBe(formatDay(ago(40 * 86400)));
   });
 
   test("handles bad input", () => {
-    expect(timeAgo("nope", now)).toBe("at an unknown time");
+    expect(timeAgo("nope", now)).toBe("Unknown");
   });
 });

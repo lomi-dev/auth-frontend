@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BrandWordmark from "../components/BrandWordmark.astro";
 ---
 
 <BaseLayout
@@ -7,152 +8,452 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   description="Manage your Lomi profile, sessions and Remote hosts."
   pageClass="page-account"
   currentPage="account"
-  layout="wide"
+  layout="app"
 >
-  <div slot="topbar" class="user-menu">
-    <span class="avatar user-menu-avatar" aria-hidden="true"><span id="topbar-initials"></span></span>
-    <span id="topbar-name" class="user-menu-name"></span>
-    <button id="sign-out" class="button button-secondary button-small" type="button">Sign out</button>
-  </div>
-
-  <div class="dashboard">
-    <header class="profile">
-      <span id="profile-avatar" class="avatar profile-avatar" aria-hidden="true">
-        <span id="profile-initials">L</span>
-        <img id="profile-image" width="64" height="64" alt="" referrerpolicy="no-referrer" hidden />
-      </span>
-      <div class="profile-text">
-        <div class="profile-title">
-          <h1 id="profile-name">Lomi account</h1>
-          <span id="profile-status" class="badge badge-danger"><span>Active</span></span>
-        </div>
-        <p class="profile-meta"><span id="profile-handle"></span><span id="profile-email"></span></p>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <BrandWordmark />
       </div>
-    </header>
 
-    <p id="account-status" class="notice account-status" role="status" aria-live="polite">Loading your account…</p>
+      {/* account.ts shows one view per hash; the links work as plain anchors too. */}
+      <nav class="nav" aria-label="Account">
+        <p class="nav-label">Account</p>
+        <a class="nav-link" href="#overview" data-nav="overview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" /></svg>
+          <span>Overview</span>
+        </a>
+        <a class="nav-link" href="#sessions" data-nav="sessions">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4" /></svg>
+          <span>Sessions</span>
+          <span class="nav-count" data-session-count></span>
+        </a>
+        <a class="nav-link" href="#hosts" data-nav="hosts">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01" /></svg>
+          <span>Remote hosts</span>
+          <span class="nav-count" data-host-count></span>
+        </a>
+      </nav>
 
-    <section id="reauth-panel" class="reauth" hidden aria-labelledby="reauth-title">
-      <h2 id="reauth-title">Verify with GitHub to continue</h2>
-      <p id="reauth-description" class="small">A fresh sign-in is required for this account security change.</p>
-      <div class="reauth-actions">
-        <button id="reauth-start" class="button button-secondary button-small" type="button">Verify with GitHub</button>
-        <button id="reauth-continue" class="button button-primary button-small" type="button" hidden>Continue revoking sessions</button>
+      <div class="sidebar-foot">
+        <div class="user">
+          <span class="avatar user-avatar" aria-hidden="true"><span id="user-initials"></span></span>
+          <span class="user-text">
+            <span id="user-name" class="user-name"></span>
+            <span id="user-handle" class="user-handle"></span>
+          </span>
+          <button id="sign-out" class="icon-button" type="button" title="Sign out" aria-label="Sign out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
+          </button>
+        </div>
       </div>
-    </section>
+    </aside>
 
-    <div id="account-content" hidden>
-      <section class="setting" aria-labelledby="sessions-title">
-        <div class="setting-intro">
-          <h2 id="sessions-title">Sessions <span id="session-count" class="count" aria-label="Session count">—</span></h2>
-          <p class="small">Browsers and Lomi desktop apps signed in to your account.</p>
-        </div>
-        <div class="setting-body">
-          <p id="session-list-status" class="loading-line list-status" role="status" aria-live="polite">Loading sessions…</p>
-          <ul id="sessions-list" class="list" aria-label="Active Lomi sessions"></ul>
-          <p id="sessions-empty" class="empty" hidden>No active sessions.</p>
-          <div class="setting-foot">
-            <button id="load-more-sessions" class="button button-secondary button-small" type="button" hidden>Load more sessions</button>
-            <button id="revoke-all-sessions" class="button button-quiet button-danger button-small" type="button">Sign out of all sessions</button>
-          </div>
-        </div>
-      </section>
+    <div class="main-col">
+      <header class="bar">
+        <p class="crumbs"><span>Account</span><span aria-hidden="true">/</span><span id="crumb-current" class="crumb-current">Overview</span></p>
+      </header>
 
-      <section class="setting" aria-labelledby="hosts-title">
-        <div class="setting-intro">
-          <h2 id="hosts-title">Remote hosts</h2>
-          <p class="small">Computers that can share projects with you through Lomi Remote. Revoking a host never deletes its files.</p>
-          <button id="refresh-hosts" class="button button-secondary button-small" type="button">Refresh</button>
-        </div>
-        <div class="setting-body">
-          <p id="host-list-status" class="loading-line list-status" role="status" aria-live="polite">Loading Remote hosts…</p>
-          <ul id="hosts-list" class="list" aria-label="Authorized Remote hosts"></ul>
-          <p id="hosts-empty" class="empty" hidden>No hosts yet. Hosts you authorize from the Lomi CLI or desktop app appear here.</p>
-          <div class="setting-foot">
-            <button id="load-more-hosts" class="button button-secondary button-small" type="button" hidden>Load next hosts</button>
-            <button id="first-hosts-page" class="button button-secondary button-small" type="button" hidden>Back to first page</button>
-          </div>
-        </div>
-      </section>
+      <main id="main-content" class="content" tabindex="-1">
+        <p id="account-status" class="notice account-status" role="status" aria-live="polite">Loading your account…</p>
 
-      <p class="small source-note">Your name, picture and email come from GitHub. Change them there.</p>
+        <div id="account-content" hidden>
+          <section data-view="overview" data-title="Overview" aria-labelledby="overview-title">
+            <header class="page-head">
+              <div>
+                <h1 id="overview-title" tabindex="-1">Overview</h1>
+                <p class="page-sub">Your Lomi account, where it’s signed in and which hosts can reach it.</p>
+              </div>
+            </header>
+
+            <div class="panel profile">
+              <span id="profile-avatar" class="avatar profile-avatar" aria-hidden="true">
+                <span id="profile-initials">L</span>
+                <img id="profile-image" width="48" height="48" alt="" referrerpolicy="no-referrer" hidden />
+              </span>
+              <div class="profile-text">
+                <p class="profile-title">
+                  <span id="profile-name" class="profile-name">Lomi account</span>
+                  <span id="profile-status" class="badge badge-danger"><span>Active</span></span>
+                </p>
+                <p class="profile-meta"><span id="profile-handle"></span><span id="profile-email"></span></p>
+              </div>
+              <a class="button button-secondary button-small profile-edit" href="https://github.com/settings/profile" rel="noreferrer">Edit on GitHub</a>
+            </div>
+
+            <div class="metrics">
+              <a class="panel metric" href="#sessions">
+                <span class="metric-label">Active sessions</span>
+                <span class="metric-value" data-session-count>—</span>
+                <span class="metric-foot">Browsers and desktop apps</span>
+              </a>
+              <a class="panel metric" href="#hosts">
+                <span class="metric-label">Remote hosts</span>
+                <span class="metric-value" data-host-count>—</span>
+                <span class="metric-foot">Computers sharing with you</span>
+              </a>
+              <div class="panel metric">
+                <span class="metric-label">This session expires</span>
+                <span id="session-expiry" class="metric-value">—</span>
+                <span class="metric-foot">Sign in again after that</span>
+              </div>
+            </div>
+
+            <div class="overview-grid">
+              <section class="panel" aria-labelledby="recent-sessions-title">
+                <header class="panel-head">
+                  <h2 id="recent-sessions-title">Recent sessions</h2>
+                  <a class="panel-link" href="#sessions">View all</a>
+                </header>
+                <ul id="overview-sessions" class="mini-list" aria-label="Most recent sessions"></ul>
+                <p class="panel-empty" data-empty-for="overview-sessions">No active sessions.</p>
+              </section>
+              <section class="panel" aria-labelledby="overview-hosts-title">
+                <header class="panel-head">
+                  <h2 id="overview-hosts-title">Remote hosts</h2>
+                  <a class="panel-link" href="#hosts">View all</a>
+                </header>
+                <ul id="overview-hosts" class="mini-list" aria-label="Remote hosts"></ul>
+                <p class="panel-empty" data-empty-for="overview-hosts">No hosts yet.</p>
+              </section>
+            </div>
+          </section>
+
+          <section data-view="sessions" data-title="Sessions" aria-labelledby="sessions-title" hidden>
+            <header class="page-head">
+              <div>
+                <h1 id="sessions-title" tabindex="-1">Sessions</h1>
+                <p class="page-sub">Browsers and Lomi desktop apps signed in to your account.</p>
+              </div>
+              <button id="revoke-all-sessions" class="button button-danger button-small" type="button">Sign out of all sessions</button>
+            </header>
+
+            <section id="reauth-panel" class="panel reauth" hidden aria-labelledby="reauth-title">
+              <div>
+                <h2 id="reauth-title">Verify with GitHub to continue</h2>
+                <p id="reauth-description" class="small">A fresh sign-in is required for this account security change.</p>
+              </div>
+              <div class="reauth-actions">
+                <button id="reauth-start" class="button button-primary button-small" type="button">Verify with GitHub</button>
+                <button id="reauth-continue" class="button button-primary button-small" type="button" hidden>Continue revoking sessions</button>
+              </div>
+            </section>
+
+            <div class="panel table table-sessions">
+              <div class="thead" aria-hidden="true"><span>Device</span><span>Last active</span><span>Signed in</span><span>Expires</span><span></span></div>
+              <p id="session-list-status" class="loading-line list-status" role="status" aria-live="polite">Loading sessions…</p>
+              <ul id="sessions-list" class="list" aria-label="Active Lomi sessions"></ul>
+              <p id="sessions-empty" class="empty" hidden>No active sessions.</p>
+            </div>
+            <div class="list-foot">
+              <button id="load-more-sessions" class="button button-secondary button-small" type="button" hidden>Load more sessions</button>
+            </div>
+          </section>
+
+          <section data-view="hosts" data-title="Remote hosts" aria-labelledby="hosts-title" hidden>
+            <header class="page-head">
+              <div>
+                <h1 id="hosts-title" tabindex="-1">Remote hosts</h1>
+                <p class="page-sub">Computers that can share projects with you through Lomi Remote. Revoking a host never deletes its files.</p>
+              </div>
+              <button id="refresh-hosts" class="button button-secondary button-small" type="button">Refresh</button>
+            </header>
+
+            <div class="panel table table-hosts">
+              <div class="thead" aria-hidden="true"><span>Host</span><span>Status</span><span>Access</span><span></span></div>
+              <p id="host-list-status" class="loading-line list-status" role="status" aria-live="polite">Loading Remote hosts…</p>
+              <ul id="hosts-list" class="list" aria-label="Authorized Remote hosts"></ul>
+              <p id="hosts-empty" class="empty" hidden>No hosts yet. Hosts you authorize from the Lomi CLI or desktop app appear here.</p>
+            </div>
+            <div class="list-foot">
+              <button id="first-hosts-page" class="button button-secondary button-small" type="button" hidden>Back to first page</button>
+              <button id="load-more-hosts" class="button button-secondary button-small" type="button" hidden>Load next hosts</button>
+            </div>
+          </section>
+        </div>
+
+        <noscript><p class="notice">Turn on JavaScript to manage your Lomi account and sessions.</p></noscript>
+      </main>
     </div>
-
-    <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
-      <h2 id="confirm-title">Revoke this session?</h2>
-      <p id="confirm-copy">The selected session will no longer be able to access Lomi.</p>
-      <div class="dialog-actions">
-        <button id="confirm-cancel" class="button button-secondary" type="button">Cancel</button>
-        <button id="confirm-action" class="button button-danger" type="button">Revoke session</button>
-      </div>
-    </dialog>
-
-    <noscript><p class="notice">Turn on JavaScript to manage your Lomi account and sessions.</p></noscript>
   </div>
+
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
+    <h2 id="confirm-title">Revoke this session?</h2>
+    <p id="confirm-copy">The selected session will no longer be able to access Lomi.</p>
+    <div class="dialog-actions">
+      <button id="confirm-cancel" class="button button-secondary" type="button">Cancel</button>
+      <button id="confirm-action" class="button button-danger" type="button">Revoke session</button>
+    </div>
+  </dialog>
 </BaseLayout>
 
 <script src="../scripts/account.ts"></script>
 
 <style>
-  .user-menu {
+  /* App frame: sidebar on the left, a breadcrumb bar and the active view on the right. */
+  .app {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100svh;
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    height: 100vh;
+    height: 100svh;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    background: #0B0B0D;
+    padding: 12px 10px;
+  }
+
+  .sidebar-head {
+    display: flex;
+    height: 40px;
+    align-items: center;
+    padding: 0 8px;
+  }
+
+  .sidebar-head :global(.wordmark svg) {
+    width: 52px;
+  }
+
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 20px;
+  }
+
+  .nav-label {
+    padding: 0 10px 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .nav-link {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    gap: 10px;
+    border-radius: 6px;
+    padding: 0 10px;
+    color: var(--text-soft);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+
+  .nav-link:hover {
+    background: rgb(255 255 255 / 0.04);
+    color: var(--text);
+  }
+
+  .nav-link[aria-current="page"] {
+    background: rgb(255 255 255 / 0.07);
+    color: var(--text);
+  }
+
+  .nav-link svg,
+  .icon-button svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+
+  .nav-link svg {
+    color: var(--text-muted);
+  }
+
+  .nav-link[aria-current="page"] svg {
+    color: var(--text);
+  }
+
+  .nav-count {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .sidebar-foot {
+    margin-top: auto;
+  }
+
+  .user {
     display: flex;
     min-width: 0;
     align-items: center;
     gap: 10px;
+    border-radius: var(--r-sm);
+    padding: 8px;
   }
 
   /* Nothing to show until the account has loaded. */
-  .user-menu:has(#topbar-name:empty) {
+  .sidebar-foot:has(#user-name:empty) {
     visibility: hidden;
   }
 
-  .user-menu-avatar {
+  .user-avatar {
     width: 28px;
     height: 28px;
     font-size: 11px;
   }
 
-  .user-menu-name {
+  .user-text {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+
+  .user-name,
+  .user-handle {
     overflow: hidden;
-    margin-right: 6px;
-    color: var(--text-soft);
-    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .dashboard {
-    width: 100%;
-    max-width: 960px;
+  .user-name {
+    font-size: 13px;
+    font-weight: 500;
   }
 
-  /* Profile header doubles as the page title. */
+  .user-handle {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .icon-button {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    place-items: center;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .icon-button:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: var(--text);
+  }
+
+  .main-col {
+    min-width: 0;
+  }
+
+  .bar {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    height: 52px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    background: rgb(14 14 17 / 0.92);
+    padding: 0 32px;
+    backdrop-filter: blur(8px);
+  }
+
+  .crumbs {
+    display: flex;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .crumb-current {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .content {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 32px 32px 64px;
+  }
+
+  .content:focus {
+    outline: none;
+  }
+
+  .account-status:not([hidden]) {
+    display: block;
+    margin-bottom: 20px;
+  }
+
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-bottom: 24px;
+  }
+
+  .page-head > div {
+    max-width: 620px;
+  }
+
+  .page-head h1 {
+    font-size: 24px;
+  }
+
+  h1:focus {
+    outline: none;
+  }
+
+  .page-sub {
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 14px;
+    text-wrap: pretty;
+  }
+
+  /* ---- Overview ---- */
   .profile {
     display: flex;
     align-items: center;
-    gap: 20px;
-    padding-bottom: 40px;
+    gap: 16px;
+    padding: 20px;
   }
 
   .profile-avatar {
-    width: 64px;
-    height: 64px;
-    font-size: 22px;
+    width: 48px;
+    height: 48px;
+    font-size: 17px;
   }
 
   .profile-text {
     min-width: 0;
+    flex: 1;
   }
 
   .profile-title {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
+    gap: 4px 10px;
   }
 
-  .profile-title h1 {
-    font-size: 28px;
+  .profile-name {
+    font-size: 17px;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 
@@ -162,9 +463,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   .profile-meta {
-    margin-top: 4px;
+    margin-top: 2px;
     color: var(--text-muted);
-    font-size: 15px;
+    font-size: 14px;
     overflow-wrap: anywhere;
   }
 
@@ -172,96 +473,169 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     content: " · ";
   }
 
-  .account-status:not([hidden]) {
-    display: block;
-    margin-bottom: 24px;
-  }
-
-  .reauth {
-    margin-bottom: 32px;
-    border-top: 1px solid var(--line);
-    padding-top: 24px;
-  }
-
-  .reauth h2 {
-    font-size: 16px;
-  }
-
-  .reauth p {
-    margin-top: 4px;
-  }
-
-  .reauth-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
-  }
-
-  /* Settings layout: what it is on the left, the list on the right. */
-  .setting {
+  .metrics {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 16px 48px;
-    border-top: 1px solid var(--line);
-    padding: 32px 0;
-  }
-
-  .setting-intro h2 {
-    font-size: 16px;
-  }
-
-  .setting-intro .small {
-    margin-top: 6px;
-  }
-
-  .setting-intro .button {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
     margin-top: 16px;
   }
 
-  .count {
-    margin-left: 4px;
+  .metric {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 120ms ease-out;
+  }
+
+  a.metric:hover {
+    border-color: var(--line-strong);
+  }
+
+  .metric-label {
     color: var(--text-muted);
+    font-size: 13px;
     font-weight: 500;
   }
 
-  .setting-body {
-    min-width: 0;
-    margin-top: -16px;
+  .metric-value {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
 
-  .list-status {
-    padding: 16px 0;
+  .metric-foot {
+    color: var(--text-muted);
+    font-size: 13px;
   }
 
-  .empty {
-    padding: 16px 0;
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .overview-grid .panel {
+    overflow: hidden;
+  }
+
+  .panel-head {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+
+  .panel-head h2 {
+    font-size: 14px;
+    font-stretch: 100%;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .panel-link {
+    color: var(--text-muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .panel-link:hover {
+    color: var(--text);
+  }
+
+  .panel-empty {
+    border-top: 1px solid var(--line);
+    padding: 14px 16px;
     color: var(--text-muted);
     font-size: 14px;
   }
 
-  .setting-foot {
+  /* ---- Tables ---- */
+  .table {
+    overflow: hidden;
+  }
+
+  .table-sessions {
+    --cols: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 88px;
+  }
+
+  .table-hosts {
+    --cols: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.6fr) 88px;
+  }
+
+  .thead {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: 0 16px;
+    background: rgb(255 255 255 / 0.015);
+    padding: 10px 16px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .thead span:first-child {
+    padding-left: 40px;
+  }
+
+  /* The header row already draws the top line of the first row. */
+  .list-status,
+  .empty {
+    border-top: 1px solid var(--line);
+    padding: 14px 16px;
+    font-size: 14px;
+  }
+
+  .empty {
+    color: var(--text-muted);
+  }
+
+  .list-status.visually-hidden {
+    border: 0;
+    padding: 0;
+  }
+
+  .list-foot {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    border-top: 1px solid var(--line);
-    padding-top: 12px;
+    padding-top: 16px;
   }
 
-  .setting-foot:not(:has(.button:not([hidden]))) {
+  .list-foot:not(:has(.button:not([hidden]))) {
     display: none;
   }
 
-  .setting-foot #revoke-all-sessions {
-    margin-left: -12px;
+  .reauth {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 16px 20px;
   }
 
-  .source-note {
-    border-top: 1px solid var(--line);
-    padding-top: 24px;
+  .reauth h2 {
+    font-size: 15px;
   }
 
-  /* Confirm dialog */
+  .reauth p {
+    margin-top: 2px;
+  }
+
+  .reauth-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ---- Confirm dialog ---- */
   .dialog {
     width: min(calc(100% - 32px), 440px);
     border: 1px solid var(--line-strong);
@@ -290,33 +664,117 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     margin-top: 24px;
   }
 
-  @media (max-width: 760px) {
-    .setting {
+  @media (max-width: 1000px) {
+    .overview-grid {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
 
-    .setting-body {
-      margin-top: 0;
+  /* Narrow screens: the sidebar folds into a top bar with tabs. */
+  @media (max-width: 860px) {
+    .app {
+      display: block;
+    }
+
+    .sidebar {
+      position: static;
+      display: grid;
+      height: auto;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 12px 0;
+    }
+
+    .sidebar-foot {
+      grid-row: 1;
+      grid-column: 2;
+      margin: 0;
+    }
+
+    .user {
+      padding: 0;
+    }
+
+    .user-text {
+      display: none;
+    }
+
+    .nav {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      gap: 4px;
+      overflow-x: auto;
+      margin: 8px -12px 0;
+      padding: 0 8px;
+      scrollbar-width: none;
+    }
+
+    .nav-label {
+      display: none;
+    }
+
+    .nav-link {
+      min-height: 44px;
+      flex: none;
+      border-radius: 0;
+      box-shadow: inset 0 -2px transparent;
+      padding: 0 8px;
+    }
+
+    .nav-link:hover,
+    .nav-link[aria-current="page"] {
+      background: none;
+    }
+
+    .nav-link[aria-current="page"] {
+      box-shadow: inset 0 -2px var(--text);
+    }
+
+    .nav-link svg {
+      display: none;
+    }
+
+    .nav-count {
+      margin-left: 0;
+    }
+
+    .bar {
+      display: none;
+    }
+
+    .content {
+      padding: 24px 16px 48px;
+    }
+
+    .thead {
+      display: none;
+    }
+
+    .table .list-status,
+    .table .empty,
+    .table .row:first-child {
+      border-top: 0;
     }
   }
 
   @media (max-width: 640px) {
-    .user-menu-name {
-      display: none;
+    .metrics {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
     }
 
     .profile {
-      gap: 16px;
+      flex-wrap: wrap;
     }
 
-    .profile-avatar {
-      width: 52px;
-      height: 52px;
-      font-size: 18px;
+    .profile-edit {
+      width: 100%;
     }
 
-    .profile-title h1 {
-      font-size: 24px;
+    .page-head h1 {
+      font-size: 22px;
     }
 
     .dialog-actions .button {

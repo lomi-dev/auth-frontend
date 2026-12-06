@@ -18,7 +18,6 @@ const profileStatus = document.querySelector<HTMLElement>("#profile-status");
 const sessionsList = document.querySelector<HTMLUListElement>("#sessions-list");
 const sessionListStatus = document.querySelector<HTMLParagraphElement>("#session-list-status");
 const sessionsEmpty = document.querySelector<HTMLElement>("#sessions-empty");
-const sessionCount = document.querySelector<HTMLElement>("#session-count");
 const loadMoreButton = document.querySelector<HTMLButtonElement>("#load-more-sessions");
 const revokeAllButton = document.querySelector<HTMLButtonElement>("#revoke-all-sessions");
 const confirmDialog = document.querySelector<HTMLDialogElement>("#confirm-dialog");
@@ -37,12 +36,16 @@ const hostsEmpty = document.querySelector<HTMLElement>("#hosts-empty");
 const refreshHostsButton = document.querySelector<HTMLButtonElement>("#refresh-hosts");
 const loadMoreHostsButton = document.querySelector<HTMLButtonElement>("#load-more-hosts");
 const firstHostsPageButton = document.querySelector<HTMLButtonElement>("#first-hosts-page");
-const topbarName = document.querySelector<HTMLElement>("#topbar-name");
-const topbarInitials = document.querySelector<HTMLElement>("#topbar-initials");
+const userName = document.querySelector<HTMLElement>("#user-name");
+const userHandle = document.querySelector<HTMLElement>("#user-handle");
+const userInitials = document.querySelector<HTMLElement>("#user-initials");
+const sessionExpiry = document.querySelector<HTMLElement>("#session-expiry");
+const VIEWS = ["overview", "sessions", "hosts"];
 const signOutButton = document.querySelector<HTMLButtonElement>("#sign-out");
 
 let nextCursor: string | null = null;
 let totalShown = 0;
+const shownSessions: AccountSession[] = [];
 let pendingAction: SessionAction | null = null;
 let reauthIntent: ReauthIntent | null = null;
 let currentHostCursor: string | null = null;
@@ -189,6 +192,12 @@ const HOST_BADGE: Record<AccountHost["state"], string> = {
   "enrollment-incomplete": "badge-neutral",
 };
 
+function cell(label: string, text: string): HTMLSpanElement {
+  const element = textElement("span", "cell", text);
+  element.dataset.label = label;
+  return element;
+}
+
 function textElement<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text: string): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   element.className = className;
@@ -213,21 +222,36 @@ function hostSummary(host: AccountHost): string {
 
 function createHostItem(host: AccountHost): HTMLLIElement {
   const item = document.createElement("li");
-  item.className = "row row-host";
+  item.className = "row";
 
+  const main = document.createElement("div");
+  main.className = "cell cell-main";
   const icon = document.createElement("span");
   icon.className = "row-icon";
   appendIcon(icon, "host");
-
-  const info = document.createElement("div");
-  info.className = "row-main";
-  const title = document.createElement("span");
-  title.className = "row-title";
-  const name = textElement("span", "", `Host ${host.hostId.slice(0, 8)}`);
+  const name = textElement("span", "row-title", `Host ${host.hostId.slice(0, 8)}`);
   name.title = host.hostId;
-  title.append(name, textElement("span", `badge ${HOST_BADGE[host.state]}`, hostStateLabel(host.state)));
-  info.append(title, textElement("span", "row-meta", hostSummary(host)));
+  main.append(icon, name);
 
+  const status = cell("Status", "");
+  status.append(textElement("span", `badge ${HOST_BADGE[host.state]}`, hostStateLabel(host.state)));
+
+  const actions = document.createElement("div");
+  actions.className = "cell cell-actions";
+  if (host.revocable) {
+    const revoke = document.createElement("button");
+    revoke.type = "button";
+    revoke.className = "button button-quiet button-danger button-small";
+    revoke.textContent = "Revoke";
+    revoke.setAttribute("aria-label", `Revoke host authorization for ${host.hostId}`);
+    revoke.disabled = !hostInventoryFresh || unknownHostIds.has(host.hostId);
+    revoke.addEventListener("click", () => openConfirm({ kind: "host", host }));
+    actions.append(revoke);
+  }
+
+  // Pending setups and the identifiers people compare with the host's own output sit under the row.
+  const extra = document.createElement("div");
+  extra.className = "row-extra";
   for (const enrollment of host.pendingEnrollments) {
     const pending = document.createElement("div");
     pending.className = "pending";
@@ -240,10 +264,9 @@ function createHostItem(host: AccountHost): HTMLLIElement {
     withdraw.disabled = !hostInventoryFresh || unknownEnrollmentIds.has(enrollment.enrollmentId);
     withdraw.addEventListener("click", () => openConfirm({ kind: "host-enrollment", host, enrollment }));
     pending.append(withdraw);
-    info.append(pending);
+    extra.append(pending);
   }
 
-  // Identifiers people compare with the host's own output, one click away.
   const details = document.createElement("details");
   details.className = "details";
   const summary = textElement("summary", "", "Details");
@@ -261,29 +284,39 @@ function createHostItem(host: AccountHost): HTMLLIElement {
     appendDetail(list, "Setup epochs", `account ${enrollment.approvedAccountEpoch} · host ${enrollment.currentHostEpoch ?? "not issued"}`);
   }
   details.append(summary, list);
-  info.append(details);
-  item.append(icon, info);
+  extra.append(details);
 
-  if (host.revocable) {
-    const actions = document.createElement("div");
-    actions.className = "row-actions";
-    const revoke = document.createElement("button");
-    revoke.type = "button";
-    revoke.className = "button button-quiet button-danger button-small";
-    revoke.textContent = "Revoke";
-    revoke.setAttribute("aria-label", `Revoke host authorization for ${host.hostId}`);
-    revoke.disabled = !hostInventoryFresh || unknownHostIds.has(host.hostId);
-    revoke.addEventListener("click", () => openConfirm({ kind: "host", host }));
-    actions.append(revoke);
-    item.append(actions);
-  }
+  item.append(main, status, cell("Access", hostSummary(host)), actions, extra);
   return item;
+}
+
+function createHostSummary(host: AccountHost): HTMLLIElement {
+  const item = document.createElement("li");
+  item.className = "mini-row";
+  const icon = document.createElement("span");
+  icon.className = "row-icon";
+  appendIcon(icon, "host");
+  const name = textElement("span", "mini-title", `Host ${host.hostId.slice(0, 8)}`);
+  name.title = host.hostId;
+  item.append(icon, name, textElement("span", `badge ${HOST_BADGE[host.state]}`, hostStateLabel(host.state)));
+  return item;
+}
+
+/** Fills one of the overview's short lists and shows its empty line when there is nothing to list. */
+function renderOverviewList<T>(id: string, items: T[], render: (item: T) => HTMLLIElement) {
+  const list = document.getElementById(id);
+  if (!list) return;
+  list.replaceChildren(...items.slice(0, 4).map(render));
+  const empty = document.querySelector<HTMLElement>(`[data-empty-for="${id}"]`);
+  if (empty) empty.hidden = items.length !== 0;
 }
 
 function renderHosts() {
   if (!hostsList) return;
   hostsList.replaceChildren(...currentHosts.map(createHostItem));
   if (hostsEmpty) hostsEmpty.hidden = currentHosts.length !== 0;
+  setCount("[data-host-count]", `${currentHosts.length}${nextHostCursor ? "+" : ""}`);
+  renderOverviewList("overview-hosts", currentHosts, createHostSummary);
 }
 
 function apiErrorCode(error: unknown): string | null {
@@ -332,33 +365,32 @@ function appendIcon(target: HTMLElement, kind: AccountSession["kind"] | "host") 
   target.append(svg);
 }
 
-function sessionMeta(session: AccountSession): HTMLSpanElement {
-  const meta = textElement("span", "row-meta", `Active ${timeAgo(session.updatedAt)} · Signed in ${formatDay(session.createdAt)}`);
-  meta.title = `Last active ${formatDate(session.updatedAt)}. Expires ${formatDate(session.expiresAt)}.`;
-  return meta;
+function sessionHead(session: AccountSession, titleClass: string): HTMLElement[] {
+  const icon = document.createElement("span");
+  icon.className = "row-icon";
+  appendIcon(icon, session.kind);
+  const title = textElement("span", titleClass, sessionTitle(session));
+  if (session.isCurrent) title.append(textElement("span", "badge badge-neutral", "Current"));
+  return [icon, title];
 }
 
 function createSessionItem(session: AccountSession): HTMLLIElement {
   const item = document.createElement("li");
   item.className = "row";
 
-  const icon = document.createElement("span");
-  icon.className = "row-icon";
-  appendIcon(icon, session.kind);
+  const main = document.createElement("div");
+  main.className = "cell cell-main";
+  main.append(...sessionHead(session, "row-title"));
 
-  const info = document.createElement("div");
-  info.className = "row-main";
-  const title = document.createElement("span");
-  title.className = "row-title";
-  title.append(document.createTextNode(sessionTitle(session)));
-  if (session.isCurrent) title.append(textElement("span", "badge badge-neutral", "Current"));
-  info.append(
-    title,
-    sessionMeta(session),
-  );
+  const active = cell("Last active", timeAgo(session.updatedAt));
+  active.title = formatDate(session.updatedAt);
+  const created = cell("Signed in", formatDay(session.createdAt));
+  created.title = formatDate(session.createdAt);
+  const expires = cell("Expires", formatDay(session.expiresAt));
+  expires.title = formatDate(session.expiresAt);
 
   const actions = document.createElement("div");
-  actions.className = "row-actions";
+  actions.className = "cell cell-actions";
   const revoke = document.createElement("button");
   revoke.type = "button";
   revoke.className = "button button-quiet button-danger button-small";
@@ -367,7 +399,16 @@ function createSessionItem(session: AccountSession): HTMLLIElement {
   revoke.addEventListener("click", () => openConfirm({ kind: "single", sessionId: session.id, label: sessionTitle(session) }));
   actions.append(revoke);
 
-  item.append(icon, info, actions);
+  item.append(main, active, created, expires, actions);
+  return item;
+}
+
+function createSessionSummary(session: AccountSession): HTMLLIElement {
+  const item = document.createElement("li");
+  item.className = "mini-row";
+  const when = textElement("span", "mini-meta", timeAgo(session.updatedAt));
+  when.title = formatDate(session.updatedAt);
+  item.append(...sessionHead(session, "mini-title"), when);
   return item;
 }
 
@@ -387,10 +428,17 @@ function setProfile(me: MeResponse) {
     profileImage.src = image;
   }
   if (profileName) profileName.textContent = name;
-  if (topbarName) topbarName.textContent = name;
-  if (topbarInitials) topbarInitials.textContent = initials(name);
-  if (profileHandle) profileHandle.textContent = me.user.githubLogin ? `@${me.user.githubLogin}` : "GitHub account";
-  if (profileEmail) profileEmail.textContent = me.user.email || "Not shared with Lomi";
+  const handle = me.user.githubLogin ? `@${me.user.githubLogin}` : "GitHub account";
+  const email = me.user.email || "Not shared with Lomi";
+  if (userName) userName.textContent = name;
+  if (userHandle) userHandle.textContent = handle;
+  if (userInitials) userInitials.textContent = initials(name);
+  if (profileHandle) profileHandle.textContent = handle;
+  if (profileEmail) profileEmail.textContent = email;
+  if (sessionExpiry && validIsoDate(me.session?.expiresAt)) {
+    sessionExpiry.textContent = formatDay(me.session.expiresAt);
+    sessionExpiry.title = formatDate(me.session.expiresAt);
+  }
   if (profileStatus) {
     const statusText = profileStatus.querySelector("span:last-child");
     if (statusText) statusText.textContent = me.user.status === "active" ? "Active" : "Unavailable";
@@ -398,8 +446,30 @@ function setProfile(me: MeResponse) {
   }
 }
 
+function setCount(selector: string, text: string) {
+  for (const element of document.querySelectorAll<HTMLElement>(selector)) element.textContent = text;
+}
+
 function setSessionCount(count: number) {
-  if (sessionCount) sessionCount.textContent = String(count);
+  setCount("[data-session-count]", `${count}${nextCursor ? "+" : ""}`);
+}
+
+/** Shows the view named by the URL hash; unknown hashes fall back to the overview. */
+function showView(moveFocus: boolean) {
+  const hash = window.location.hash.slice(1);
+  const view = VIEWS.includes(hash) ? hash : "overview";
+  for (const section of document.querySelectorAll<HTMLElement>("[data-view]")) section.hidden = section.dataset.view !== view;
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-nav]")) {
+    if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  const crumb = document.querySelector<HTMLElement>("#crumb-current");
+  const section = document.querySelector<HTMLElement>(`[data-view="${view}"]`);
+  if (crumb && section?.dataset.title) crumb.textContent = section.dataset.title;
+  if (moveFocus) {
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>(`[data-view="${view}"] h1`)?.focus();
+  }
 }
 
 async function loadSessions(append = false) {
@@ -420,12 +490,14 @@ async function loadSessions(append = false) {
       if (seenSessions.has(session.id)) continue;
       seenSessions.add(session.id);
       sessionsList.append(createSessionItem(session));
+      shownSessions.push(session);
       totalShown += 1;
     }
     nextCursor = typeof response.nextCursor === "string" && response.nextCursor.length <= 256 ? response.nextCursor : null;
     if (loadMoreButton) loadMoreButton.hidden = !nextCursor;
     if (sessionsEmpty) sessionsEmpty.hidden = totalShown !== 0;
     setSessionCount(totalShown);
+    renderOverviewList("overview-sessions", shownSessions, createSessionSummary);
     showSessionStatus(totalShown ? `${totalShown} ${totalShown === 1 ? "session" : "sessions"} shown` : "No active sessions were returned.", "quiet");
   } catch (error) {
     const friendly = userFacingError(error);
@@ -777,6 +849,7 @@ async function performAction(action: SessionAction) {
     }
 
     totalShown = 0;
+    shownSessions.length = 0;
     seenSessions.clear();
     if (sessionsList) sessionsList.replaceChildren();
     await loadSessions();
@@ -854,7 +927,11 @@ async function loadAccount() {
     hidePageStatus();
 
     const intent = readReauthIntent(window.location.search);
-    if (intent) setReauthPanel(intent, true);
+    if (intent) {
+      history.replaceState(null, "", "#sessions");
+      showView(false);
+      setReauthPanel(intent, true);
+    }
     void loadSessions();
     void loadHostPage();
   } catch (error) {
@@ -896,4 +973,6 @@ signOutButton?.addEventListener("click", async () => {
   }
 });
 
+window.addEventListener("hashchange", () => showView(true));
+showView(false);
 void loadAccount();

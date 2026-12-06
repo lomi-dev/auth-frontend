@@ -7,8 +7,8 @@ interface Props {
   description: string;
   pageClass?: string;
   currentPage?: "account" | "login" | "device" | "result" | "error" | "desktop" | "remote";
-  /** flow: one centred column (sign-in, approvals). wide: the account dashboard. */
-  layout?: "flow" | "wide";
+  /** flow: one centred column (sign-in, approvals). app: the account dashboard, which draws its own frame. */
+  layout?: "flow" | "app";
   /** A flow screen that shows request details gets a little more room. */
   wideFlow?: boolean;
 }
@@ -33,13 +33,13 @@ const year = new Date().getFullYear();
   </head>
   <body class:list={[pageClass, `layout-${layout}`]} data-page={currentPage}>
     <a class="skip-link" href="#main-content">Skip to content</a>
+    {layout === "app" ? <slot /> : (
     <div class="shell">
       <header class="topbar">
         <BrandWordmark />
-        <slot name="topbar" />
       </header>
       <main id="main-content" class="main" tabindex="-1">
-        {layout === "flow" ? <div class:list={["flow", wideFlow && "flow-wide"]}><slot /></div> : <slot />}
+        <div class:list={["flow", wideFlow && "flow-wide"]}><slot /></div>
       </main>
       <footer class="footer">
         <span>© {year} Lomi</span>
@@ -47,5 +47,6 @@ const year = new Date().getFullYear();
         <a href="https://lomi.dev/terms/">Terms</a>
       </footer>
     </div>
+    )}
   </body>
 </html>

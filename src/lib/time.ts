@@ -2,7 +2,7 @@ const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 /** "just now", "5 minutes ago", "yesterday"; older than four weeks falls back to a date. */
 export function timeAgo(value: string, now = Date.now()): string {
   const time = Date.parse(value);
-  if (!Number.isFinite(time)) return "at an unknown time";
+  if (!Number.isFinite(time)) return "Unknown";
   const minutes = Math.floor((now - time) / 60_000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return relative.format(-minutes, "minute");
@@ -11,7 +11,7 @@ export function timeAgo(value: string, now = Date.now()): string {
   const days = Math.floor(hours / 24);
   if (days < 7) return relative.format(-days, "day");
   if (days < 28) return relative.format(-Math.floor(days / 7), "week");
-  return `on ${formatDay(value)}`;
+  return formatDay(value);
 }
 
 /** A date without the time of day, e.g. "Dec 3, 2026". */
