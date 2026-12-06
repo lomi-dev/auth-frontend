@@ -1,7 +1,8 @@
 import { defineConfig } from "astro/config";
 
 const authApiProxy = {
-  target: "http://127.0.0.1:3001",
+  // AUTH_API_ORIGIN points dev at another API, e.g. a local mock for UI work.
+  target: process.env.AUTH_API_ORIGIN ?? "http://127.0.0.1:3001",
   changeOrigin: false,
   secure: false,
 };
